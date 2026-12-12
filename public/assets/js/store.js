@@ -388,6 +388,14 @@
     }
 
     // -------------------------------------------------------- detail pop-up
+    var pdLastFocus = null;
+
+    function pdFocusables(root) {
+        return Array.prototype.slice.call(root.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter(function (el) { return el.offsetParent !== null && el.tabIndex !== -1; });
+    }
+
     function productModal() { return document.getElementById('product-modal'); }
 
     function openProductModal(id) {
@@ -398,10 +406,25 @@
         m.classList.remove('hidden');
         m.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        pdLastFocus = document.activeElement;
+
+        // Dialog aksesibel: fokus masuk, Tab terperangkap, Escape menutup.
+        m.onkeydown = function (ev) {
+            if (ev.key === 'Escape') { ev.preventDefault(); closeProductModal(); return; }
+            if (ev.key !== 'Tab') return;
+            var f = pdFocusables(m);
+            if (!f.length) return;
+            var first = f[0], last = f[f.length - 1];
+            if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+            else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+        };
+
         m.querySelectorAll('[data-pd-close]').forEach(function (b) {
             b.onclick = function (ev) { ev.preventDefault(); closeProductModal(); };
         });
         refreshIcons();
+        var closeBtn = m.querySelector('button[data-pd-close]');
+        if (closeBtn) closeBtn.focus();
         fetch('/produk?id=' + encodeURIComponent(id) + '&fragment=1', { credentials:'same-origin' })
             .then(function (r) { return r.text(); })
             .then(function (html) {
@@ -436,7 +459,11 @@
         if (!m) return;
         m.classList.add('hidden');
         m.setAttribute('aria-hidden', 'true');
+        m.onkeydown = null;
         document.body.style.overflow = '';
+        // Kembalikan fokus ke elemen pemicu (pola dialog ARIA).
+        if (pdLastFocus && pdLastFocus.focus) pdLastFocus.focus();
+        pdLastFocus = null;
     }
 
     function initCheckoutModal() {
@@ -649,9 +676,31 @@
                 var input = form.querySelector('[name="variant_id"]');
                 var btn = form.querySelector('button[type="submit"]');
                 if (!input) return;
-                addToCart(Number(input.value), btn ? (btn.getAttribute('aria-label') || '') : '');
+                // Cegah klik ganda: tombol dikunci sampai request selesai.
+                if (btn) btn.disabled = true;
+                var done = function () { if (btn) btn.disabled = false; };
+                try {
+                    var r = addToCart(Number(input.value), btn ? (btn.getAttribute('aria-label') || '') : '');
+                    if (r && r.then) { r.then(done, done); } else { done(); }
+                } catch (err) {
+                    done();
+                }
             });
         });
+
+        // ------------------------------------------------- marquee bisa dijeda
+        (function initMarquee() {
+            var track = document.getElementById('marquee-track');
+            var btn = document.getElementById('marquee-toggle');
+            if (!track || !btn) return;
+            btn.addEventListener('click', function () {
+                var paused = track.classList.toggle('marquee-paused');
+                btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+                btn.setAttribute('aria-label', paused ? 'Lanjutkan teks berjalan' : 'Jeda teks berjalan');
+                btn.innerHTML = '<i data-lucide="' + (paused ? 'play' : 'pause') + '" class="h-3 w-3"></i>';
+                refreshIcons();
+            });
+        })();
 
         // ------------------------------- katalog instan (cari + kategori)
         // Karena seluruh kartu sudah dirender server, filter dilakukan di

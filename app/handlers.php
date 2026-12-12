@@ -643,6 +643,16 @@ function handle_admin_category(): never
         redirect('/admin/pengaturan?tab=kategori');
     }
 
+    if ($action === 'all_open' || $action === 'all_close') {
+        $open = $action === 'all_open' ? 1 : 0;
+        db()->exec('UPDATE categories SET is_open = ' . $open);
+        audit('category.toggle_all', $open ? 'Semua kategori dibuka' : 'Semua kategori ditutup', $admin['username']);
+        flash('ok', $open
+            ? 'Toko DIBUKA - semua kategori tampil lagi.'
+            : 'Toko DITUTUP - pembeli akan melihat pesan "Toko sedang tutup".');
+        redirect('/admin/pengaturan?tab=toko');
+    }
+
     if ($action === 'move') {
         $id = post_str('id', 40);
         $dir = post_str('direction', 4) === 'up' ? 'up' : 'down';

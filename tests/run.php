@@ -183,6 +183,16 @@ t('di ujung atas = tidak berubah', $order === ['c-a', 'c-b', 'c-c'], implode(','
 $sorts = array_map('intval', db()->query("SELECT sort FROM categories WHERE id LIKE 'c-%' ORDER BY sort")->fetchAll(PDO::FETCH_COLUMN));
 t('sort dinormalisasi 10/20/30', $sorts === [10, 20, 30], implode(',', $sorts));
 
+echo "\n[csv_safe]\n";
+t('teks biasa tetap', csv_safe('Budi Santoso') === 'Budi Santoso');
+t('= diformat', csv_safe('=SUM(A1:A9)') === "'=SUM(A1:A9)");
+t('+ diformat', csv_safe('+628123') === "'+628123");
+t('- diformat', csv_safe('-5') === "'-5");
+t('@ diformat', csv_safe('@cmd') === "'@cmd");
+t('angka int biasa', csv_safe(125000) === '125000');
+t('null jadi kosong', csv_safe(null) === '');
+t('formula di tengah aman', csv_safe('a=b') === 'a=b');
+
 // bersihkan db uji
 @unlink(sys_get_temp_dir() . '/bbylaa-test-' . getmypid() . '.sqlite');
 

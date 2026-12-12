@@ -162,6 +162,16 @@ function rupiah(int|float|null $n): string
     return 'Rp ' . number_format((float) ($n ?? 0), 0, ',', '.');
 }
 
+/**
+ * Cegah formula injection saat data (nama, catatan) diekspor ke CSV yang
+ * dibuka di Excel/Sheets: nilai berawalan = + - @ TAB CR diberi kutip awal.
+ */
+function csv_safe(string|int|float|null $v): string
+{
+    $s = (string) ($v ?? '');
+    return preg_match('/^[=+\-@\t\r]/', $s) ? "'" . $s : $s;
+}
+
 require __DIR__ . '/views.php';
 require __DIR__ . '/handlers.php';
 require __DIR__ . '/pages.php';

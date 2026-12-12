@@ -109,7 +109,6 @@ function sitemap_xml(): string
     $base = base_url();
     $urls = [
         ['loc' => $base . '/', 'prio' => '1.0'],
-        ['loc' => $base . '/lacak', 'prio' => '0.3'],
     ];
     foreach (products_all() as $p) {
         $cat = category_map()[$p['category_id']] ?? null;

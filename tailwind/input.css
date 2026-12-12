@@ -166,6 +166,7 @@
         animation: marquee 30s linear infinite;
     }
     .marquee-track:hover { animation-play-state: paused; }
+    .marquee-paused { animation-play-state: paused !important; }
 
     @keyframes marquee {
         from { transform: translateX(0); }

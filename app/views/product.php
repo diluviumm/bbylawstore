@@ -210,6 +210,49 @@ foreach ($product['variants'] as $v) {
     <?php endif; ?>
 </main>
 
+<?php
+// Data terstruktur: Product + Offer + BreadcrumbList.
+$ldFirst = $product['variants'][0] ?? null;
+foreach ($product['variants'] as $v) {
+    if (variant_available($v) && ($ldFirst === null || !variant_available($ldFirst))) {
+        $ldFirst = $v;
+    }
+}
+$ldFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP;
+$ldProduct = [
+    '@context' => 'https://schema.org',
+    '@type' => 'Product',
+    'name' => $product['name'],
+    'description' => mb_substr($product['description'], 0, 300),
+    'sku' => (string) $product['id'],
+    'category' => $product['category_name'],
+    'url' => base_url() . '/produk?id=' . (int) $product['id'],
+];
+if ($product['images']) {
+    $ldProduct['image'] = base_url() . '/assets/img/' . $product['images'][0];
+}
+if ($ldFirst) {
+    $ldProduct['offers'] = [
+        '@type' => 'Offer',
+        'priceCurrency' => 'IDR',
+        'price' => (int) $ldFirst['price'],
+        'availability' => variant_available($ldFirst) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        'url' => base_url() . '/produk?id=' . (int) $product['id'],
+    ];
+}
+$ldCrumbs = [
+    '@context' => 'https://schema.org',
+    '@type' => 'BreadcrumbList',
+    'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Beranda', 'item' => base_url() . '/'],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => $product['category_name'], 'item' => base_url() . '/?kategori=' . $product['category_id']],
+        ['@type' => 'ListItem', 'position' => 3, 'name' => $product['name']],
+    ],
+];
+?>
+<script type="application/ld+json"><?= json_encode($ldProduct, $ldFlags) ?></script>
+<script type="application/ld+json"><?= json_encode($ldCrumbs, $ldFlags) ?></script>
+
 <?php require BBY_APP . '/views/partials/cart-drawer.php'; ?>
 
 <script>

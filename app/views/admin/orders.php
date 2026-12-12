@@ -123,4 +123,13 @@ $toneMap = [
             </article>
         <?php endforeach; ?>
     </div>
+    <?php if (($pages ?? 1) > 1): ?>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <a href="?<?= e(http_build_query(['status' => $status, 'q' => $q, 'halaman' => max(1, $page - 1)])) ?>"
+               class="btn-quiet px-3 py-1.5 text-[11px] <?= $page <= 1 ? 'pointer-events-none opacity-50' : '' ?>">← Sebelumnya</a>
+            <span class="text-[11px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Halaman <?= (int) $page ?> dari <?= (int) $pages ?> · <?= (int) $totalOrders ?> pesanan</span>
+            <a href="?<?= e(http_build_query(['status' => $status, 'q' => $q, 'halaman' => min($pages, $page + 1)])) ?>"
+               class="btn-quiet px-3 py-1.5 text-[11px] <?= $page >= $pages ? 'pointer-events-none opacity-50' : '' ?>">Berikutnya →</a>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>

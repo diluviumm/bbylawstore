@@ -204,6 +204,18 @@ try {
             render_admin_settings();
             break;
 
+        case $path === '/admin/ringkasan':
+            render_admin_analytics();
+            break;
+
+        case $path === '/admin/ringkasan.csv':
+            render_admin_analytics_csv();
+            break;
+
+        case $path === '/admin/audit':
+            render_admin_audit();
+            break;
+
         case $path === '/admin/akun':
             render_admin_account();
             break;
@@ -214,7 +226,11 @@ try {
 
         case $path === '/robots.txt':
             header('Content-Type: text/plain; charset=utf-8');
-            echo "User-agent: *\nDisallow: /admin\nDisallow: /keranjang\nDisallow: /pesanan\nDisallow: /lacak\n";
+            echo "User-agent: *\nDisallow: /admin\nDisallow: /keranjang\nDisallow: /pesanan\nDisallow: /lacak\n\nSitemap: " . base_url() . "/sitemap.xml\n";
+            break;
+
+        case $path === '/privasi':
+            echo layout('privacy', ['title' => 'Kebijakan Privasi', 'desc' => 'Kebijakan privasi Bbylaa Store: data apa yang dikumpulkan, untuk apa, dan hak Anda.', 'theme' => theme_from_request()]);
             break;
 
         case $path === '/.well-known/security.txt':

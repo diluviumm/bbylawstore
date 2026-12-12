@@ -60,7 +60,7 @@ foreach ($cats as $c) {
                 Tampilkan di katalog
             </label>
 
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel yang dapat digeser">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel varian produk">
                 <table class="w-full min-w-[500px] text-left text-xs">
                     <thead>
                         <tr class="border-b border-[#f6dbe6] dark:border-[#3d2340]">
@@ -127,7 +127,7 @@ foreach ($cats as $c) {
         </h2>
         <p class="text-[11px] text-[#6f5568] dark:text-[#c6a9bf]">Klik baris untuk mengedit harga &amp; stok</p>
     </div>
-    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel yang dapat digeser">
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel produk">
         <table class="w-full min-w-[640px] text-left text-xs">
             <thead class="bg-[#fdf6f9] dark:bg-[#140b1a]">
                 <tr>
@@ -136,7 +136,7 @@ foreach ($cats as $c) {
                     <th class="table-head px-3 py-2">Varian</th>
                     <th class="table-head px-3 py-2 text-right">Harga mulai</th>
                     <th class="table-head px-3 py-2 text-center">Stok</th>
-                    <th class="table-head px-4 py-2"></th>
+                    <th class="table-head px-4 py-2"><span class="sr-only">Aksi</span></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#f6dbe6] dark:divide-[#3d2340]">

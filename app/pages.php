@@ -58,9 +58,25 @@ function render_store(): void
         $title = category_map()[$cat]['name'] ?? 'Katalog';
     }
 
+    // SEO: metadata mengikuti konteks; halaman hasil pencarian tidak diindeks.
+    $desc = 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.';
+    if ($subName !== '') {
+        $desc = $subName . ' - ' . $desc;
+    } elseif ($cat !== '') {
+        $desc = (category_map()[$cat]['name'] ?? 'Katalog') . ' - ' . $desc;
+    }
+    $canonical = null;
+    $robots = null;
+    if ($q !== '') {
+        $canonical = base_url() . '/';
+        $robots = 'noindex, follow';
+    }
+
     echo layout('store', [
         'title'    => $title,
-        'desc'     => 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.',
+        'desc'     => $desc,
+        'canonical'=> $canonical,
+        'robots'   => $robots,
         'cats'     => $cats,
         'subcats'  => $subcats,
         'allSubcats' => subcategories_grouped(true),
@@ -93,6 +109,7 @@ function render_product(int $id): void
     echo layout('product', [
         'title'    => $product['name'],
         'desc'     => $product['description'],
+        'ogImage'  => $product['images'] ? base_url() . '/assets/img/' . $product['images'][0] : null,
         'product'  => $product,
         'cat'      => $cat,
         'isOpen'   => $isOpen,
@@ -258,22 +275,36 @@ function render_admin_orders(): void
     $pdo = db();
     $status = trim((string) ($_GET['status'] ?? ''));
     $q = trim((string) ($_GET['q'] ?? ''));
+    $page = max(1, (int) ($_GET['halaman'] ?? 1));
+    $per = 50;
+    $off = ($page - 1) * $per;
 
-    $sql = 'SELECT * FROM orders WHERE 1=1';
+    $where = ' WHERE 1=1';
     $args = [];
     if ($status !== '' && isset(ORDER_STATUSES[$status])) {
-        $sql .= ' AND status = ?';
+        $where .= ' AND status = ?';
         $args[] = $status;
     }
     if ($q !== '') {
-        $sql .= ' AND (code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?)';
+        $where .= ' AND (code LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ?)';
         $like = '%' . addcslashes($q, '%_\\') . '%';
         array_push($args, $like, $like, $like);
     }
-    $sql .= ' ORDER BY created_at DESC, id DESC LIMIT 200';
 
-    $st = $pdo->prepare($sql);
-    $st->execute($args);
+    $cnt = $pdo->prepare('SELECT COUNT(*) FROM orders' . $where);
+    $cnt->execute($args);
+    $totalOrders = (int) $cnt->fetchColumn();
+    $pages = max(1, (int) ceil($totalOrders / $per));
+    $page = min($page, $pages);
+
+    $st = $pdo->prepare('SELECT * FROM orders' . $where . ' ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?');
+    $i = 1;
+    foreach ($args as $a) {
+        $st->bindValue($i++, $a);
+    }
+    $st->bindValue($i++, $per, PDO::PARAM_INT);
+    $st->bindValue($i, $off, PDO::PARAM_INT);
+    $st->execute();
     $orders = $st->fetchAll();
 
     // Ambil item untuk daftar (hindari N+1: satu query untuk semua order).
@@ -297,8 +328,123 @@ function render_admin_orders(): void
         'stats'        => admin_stats(),
         'status'       => $status,
         'q'            => $q,
+        'page'         => $page,
+        'pages'        => $pages,
+        'totalOrders'  => $totalOrders,
         'theme' => theme_from_request(),
         'nav'          => 'orders',
+    ]);
+}
+
+/** Ringkasan penjualan untuk pemilik: omzet, tren 30 hari, produk terlaris. */
+function admin_analytics(): array
+{
+    $pdo = db();
+    $today = new DateTimeImmutable('now', new DateTimeZone('Asia/Makassar'));
+    $from = fn(int $days): string => $today->sub(new DateInterval('P' . $days . 'D'))->format('Y-m-d');
+
+    $agg = $pdo->prepare("SELECT COALESCE(SUM(total),0), COUNT(*) FROM orders WHERE status != 'batal' AND substr(created_at,1,10) >= ?");
+    $agg->execute([$from(7)]);
+    [$omzet7, $order7] = array_map('intval', $agg->fetch(PDO::FETCH_NUM));
+    $agg->execute([$from(30)]);
+    [$omzet30, $order30] = array_map('intval', $agg->fetch(PDO::FETCH_NUM));
+    $omzetAll = (int) $pdo->query("SELECT COALESCE(SUM(total),0) FROM orders WHERE status != 'batal'")->fetchColumn();
+
+    $daily = $pdo->prepare("SELECT substr(created_at,1,10) d, COALESCE(SUM(total),0) o, COUNT(*) n
+                           FROM orders WHERE status != 'batal' AND substr(created_at,1,10) >= ? GROUP BY d");
+    $daily->execute([$from(29)]);
+    $byDay = [];
+    foreach ($daily->fetchAll() as $row) {
+        $byDay[$row['d']] = [(int) $row['o'], (int) $row['n']];
+    }
+    $series = [];
+    for ($i = 29; $i >= 0; $i--) {
+        $d = $today->sub(new DateInterval('P' . $i . 'D'))->format('Y-m-d');
+        $series[] = ['date' => $d, 'omzet' => $byDay[$d][0] ?? 0, 'count' => $byDay[$d][1] ?? 0];
+    }
+
+    $top = $pdo->prepare("SELECT oi.product_name, SUM(oi.subtotal) rev, SUM(oi.qty) qty
+                         FROM order_items oi JOIN orders o ON o.id = oi.order_id
+                         WHERE o.status != 'batal' AND substr(o.created_at,1,10) >= ?
+                         GROUP BY oi.product_name ORDER BY rev DESC LIMIT 10");
+    $top->execute([$from(30)]);
+
+    $statuses = [];
+    foreach ($pdo->query('SELECT status, COUNT(*) n FROM orders GROUP BY status') as $row) {
+        $statuses[$row['status']] = (int) $row['n'];
+    }
+
+    return [
+        'omzet7' => $omzet7, 'order7' => $order7,
+        'omzet30' => $omzet30, 'order30' => $order30,
+        'omzetAll' => $omzetAll,
+        'aov30' => $order30 ? intdiv($omzet30, $order30) : 0,
+        'series' => $series,
+        'top' => $top->fetchAll(),
+        'statuses' => $statuses,
+    ];
+}
+
+function render_admin_analytics(): void
+{
+    $admin = require_admin();
+    echo admin_layout('admin/analytics', [
+        'title' => 'Ringkasan Penjualan',
+        'desc'  => 'Ringkasan omzet, tren, dan produk terlaris Bbylaa Store.',
+        'admin' => $admin,
+        'summary' => admin_analytics(),
+        'theme' => 'dark',
+        'nav'   => 'overview',
+    ]);
+}
+
+/** Ekspor seluruh pesanan ke CSV (aman untuk Excel, anti formula injection). */
+function render_admin_analytics_csv(): void
+{
+    require_admin();
+    audit('orders.export', 'CSV semua pesanan');
+
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="bbylaa-pesanan-' . date('Ymd-His') . '.csv"');
+    header('X-Content-Type-Options: nosniff');
+
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF"); // BOM: Excel membaca UTF-8 dengan benar
+    fputcsv($out, ['kode', 'tanggal', 'nama', 'telepon', 'status', 'total', 'item', 'catatan']);
+    foreach (db()->query('SELECT * FROM orders ORDER BY id DESC') as $o) {
+        fputcsv($out, array_map('csv_safe', [
+            $o['code'], $o['created_at'], $o['customer_name'], $o['customer_phone'],
+            $o['status'], $o['total'], $o['item_count'], $o['note'],
+        ]));
+    }
+    fclose($out);
+    exit;
+}
+
+function render_admin_audit(): void
+{
+    $admin = require_admin();
+    $page = max(1, (int) ($_GET['halaman'] ?? 1));
+    $per = 100;
+    $total = (int) db()->query('SELECT COUNT(*) FROM audit_log')->fetchColumn();
+    $pages = max(1, (int) ceil($total / $per));
+    $page = min($page, $pages);
+
+    $st = db()->prepare('SELECT * FROM audit_log ORDER BY id DESC LIMIT :lim OFFSET :off');
+    $st->bindValue(':lim', $per, PDO::PARAM_INT);
+    $st->bindValue(':off', ($page - 1) * $per, PDO::PARAM_INT);
+    $st->execute();
+
+    echo admin_layout('admin/audit', [
+        'title' => 'Audit Log',
+        'desc'  => 'Jejak aktivitas admin dan pesanan Bbylaa Store.',
+        'admin' => $admin,
+        'rows'  => $st->fetchAll(),
+        'total' => $total,
+        'page'  => $page,
+        'pages' => $pages,
+        'theme' => 'dark',
+        'nav'   => 'audit',
     ]);
 }
 

@@ -11,9 +11,11 @@ $flashes = take_flashes();
 $theme = 'dark';
 
 $navItems = [
+    ['key' => 'overview', 'href' => '/admin/ringkasan', 'icon' => 'trending-up', 'label' => 'Ringkasan'],
     ['key' => 'orders',   'href' => '/admin/pesanan',  'icon' => 'receipt-text', 'label' => 'Pesanan'],
     ['key' => 'products', 'href' => '/admin/produk',   'icon' => 'package',     'label' => 'Produk & Stok'],
     ['key' => 'settings',   'href' => '/admin/pengaturan', 'icon' => 'settings',  'label' => 'Pengaturan'],
+    ['key' => 'audit',    'href' => '/admin/audit',    'icon' => 'history',     'label' => 'Audit Log'],
     ['key' => 'background', 'href' => '/admin/background', 'icon' => 'image', 'label' => 'Background'],
     ['key' => 'account',  'href' => '/admin/akun',     'icon' => 'user-round',  'label' => 'Akun'],
 ];

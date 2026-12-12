@@ -76,7 +76,33 @@ if (!function_exists('bby_emoji_picks')) {
     <?php endforeach; ?>
 </div>
 
-<?php if ($tab === 'toko'): ?>
+<?php if ($tab === 'toko'):
+    $openCount = 0;
+    foreach ($cats as $c) {
+        $openCount += (int) $c['is_open'] === 1 ? 1 : 0;
+    }
+    $anyOpen = $openCount > 0; ?>
+    <div class="card mb-4 p-4 sm:p-5">
+        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Status toko</h2>
+        <p class="mb-2 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">
+            Satu tombol untuk membuka atau menutup SELURUH toko sekaligus - tanpa harus mematikan kategori satu per satu.
+        </p>
+        <p class="mb-3 flex items-center gap-1.5 text-xs font-bold <?= $anyOpen ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300' ?>">
+            <span class="h-2 w-2 rounded-full <?= $anyOpen ? 'bg-emerald-500' : 'bg-rose-500' ?>"></span>
+            <?= $anyOpen ? 'Toko TAMPIL' : 'Toko TERTUTUP' ?>
+            <span class="font-normal text-[#6f5568] dark:text-[#c6a9bf]">(<?= $openCount ?> dari <?= count($cats) ?> kategori terbuka)</span>
+        </p>
+        <form action="/admin/kategori" method="post"
+              onsubmit="return confirm(<?= e(json_encode($anyOpen ? 'Tutup SELURUH toko? Pembeli akan melihat pesan toko tutup.' : 'Buka seluruh toko dan semua kategori?')) ?>)">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="<?= $anyOpen ? 'all_close' : 'all_open' ?>">
+            <button type="submit" class="<?= $anyOpen ? 'btn-quiet' : 'btn-primary' ?> px-4 py-2 text-xs">
+                <i data-lucide="<?= $anyOpen ? 'store' : 'door-open' ?>" class="h-3.5 w-3.5"></i>
+                <?= $anyOpen ? 'Tutup seluruh toko' : 'Buka seluruh toko' ?>
+            </button>
+        </form>
+    </div>
+
     <div class="card p-4 sm:p-5">
         <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Informasi toko</h2>
         <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">Perubahan langsung berlaku di seluruh halaman.</p>

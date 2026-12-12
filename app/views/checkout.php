@@ -82,6 +82,12 @@ $flashes = take_flashes();
                           class="field py-2.5 text-sm" placeholder="Contoh: email invite pribadi / ID game tambahan"></textarea>
             </div>
 
+            <p class="ink-muted text-[11px] leading-relaxed">
+                Dengan menekan <strong class="ink">Buat Pesanan</strong>, nama, nomor WhatsApp, dan detail pesanan kamu diproses untuk menyelesaikan
+                transaksi ini sesuai
+                <a href="/privasi" target="_blank" rel="noopener" class="font-bold text-pink-700 underline hover:text-pink-900 dark:text-pink-300">Kebijakan Privasi</a>.
+            </p>
+
             <button type="submit" class="btn-primary w-full py-3 text-sm">
                 <i data-lucide="send" class="h-4 w-4"></i> Buat Pesanan
             </button>

@@ -13,6 +13,8 @@ $title = $title ?? $storeName;
 $desc  = $desc ?? 'Bbylaa Store — APK premium, joki tugas, top up game, dan produk handmade. Proses cepat, full garansi.';
 $theme = 'dark';
 $canonical = $canonical ?? (base_url() . ($_SERVER['REQUEST_URI'] ?? '/'));
+$robots = $robots ?? null;
+$ogImage = $ogImage ?? (base_url() . '/assets/img/banner-1200.jpg');
 $adminWhatsapp = setting('admin_whatsapp', '6282318613826');
 $flashes = take_flashes();
 ?>
@@ -24,13 +26,15 @@ $flashes = take_flashes();
     <title><?= e($title) ?> — <?= e($storeName) ?></title>
     <meta name="description" content="<?= e($desc) ?>">
     <link rel="canonical" href="<?= e($canonical) ?>">
+    <?php if ($robots): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif; ?>
     <meta name="theme-color" content="#0f0813">
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="<?= e($title) ?> — <?= e($storeName) ?>">
     <meta property="og:description" content="<?= e($desc) ?>">
-    <meta property="og:image" content="<?= e(base_url()) ?>/assets/img/banner-1200.jpg">
+    <meta property="og:url" content="<?= e($canonical) ?>">
+    <meta property="og:image" content="<?= e($ogImage) ?>">
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/jpeg" href="/assets/img/logo-192.jpg">
@@ -70,6 +74,9 @@ $flashes = take_flashes();
             <span class="ink font-black"><?= e($storeName) ?></span> &copy; <?= date('Y') ?> — Semua hak dilindungi.
         </p>
         <nav class="flex flex-wrap items-center justify-center gap-2" aria-label="Tautan footer">
+            <a href="/privasi" class="btn-quiet px-3 py-1.5 text-[11px]">
+                <i data-lucide="shield" class="h-3.5 w-3.5"></i> Kebijakan Privasi
+            </a>
             <a href="/lacak" class="btn-quiet px-3 py-1.5 text-[11px]">
                 <i data-lucide="package-search" class="h-3.5 w-3.5"></i> Lacak Pesanan
             </a>

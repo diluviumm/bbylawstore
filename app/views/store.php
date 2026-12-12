@@ -44,7 +44,7 @@ foreach ($cats as $c) {
                     ?>
                     <span class="text-pink-700 dark:text-pink-400"><?= e($last) ?></span>
                 </span>
-                <span class="mt-0.5 block text-[8.5px] font-bold uppercase tracking-widest text-pink-700 dark:text-pink-300 sm:text-[10px]"><?= e($storeTagline) ?></span>
+                <span class="mt-0.5 hidden text-[8.5px] font-bold uppercase tracking-widest text-pink-700 dark:text-pink-300 xs:block sm:text-[10px]"><?= e($storeTagline) ?></span>
             </span>
         </a>
 
@@ -94,7 +94,7 @@ foreach ($cats as $c) {
             </button>
 
             <a href="https://wa.me/<?= e($adminWa) ?>" target="_blank" rel="noopener noreferrer"
-               aria-label="Chat customer service via WhatsApp"
+               aria-label="Chat CS via WhatsApp"
                class="btn-primary px-3.5 py-2 text-xs sm:px-4 sm:text-sm">
                 <i data-lucide="message-circle" class="h-4 w-4"></i>
                 <span class="hidden sm:inline">Chat CS</span>
@@ -115,8 +115,9 @@ foreach ($cats as $c) {
     </form>
 </header>
 
-<div class="relative z-10 overflow-hidden border-b border-[#f6dbe6] bg-pink-50/80 py-2 dark:border-[#3d2340] dark:bg-[#1a1021]">
-    <div class="marquee-track items-center gap-8 text-[11px] font-extrabold tracking-wide ink-muted sm:text-sm">
+<div class="relative z-10 overflow-hidden border-b border-[#f6dbe6] bg-pink-50/80 py-2 dark:border-[#3d2340] dark:bg-[#1a1021]"
+     role="region" aria-label="Info promo">
+    <div id="marquee-track" class="marquee-track items-center gap-8 text-[11px] font-extrabold tracking-wide ink-muted sm:text-sm">
         <?php for ($i = 0; $i < 2; $i++): ?>
             <span class="flex items-center gap-3">
                 <span class="text-amber-700 dark:text-amber-300">~</span>
@@ -125,9 +126,17 @@ foreach ($cats as $c) {
             </span>
         <?php endfor; ?>
     </div>
+    <button type="button" id="marquee-toggle" aria-pressed="false" aria-label="Jeda teks berjalan"
+            class="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg
+                   bg-white/90 text-[#5c4354] ring-1 ring-[#f0d3e0] hover:bg-pink-50
+                   dark:bg-[#1a1021]/90 dark:text-[#dcc4d6] dark:ring-[#4a2b50] dark:hover:bg-pink-500/10">
+        <i data-lucide="pause" class="h-3 w-3"></i>
+    </button>
 </div>
 
 <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-3.5 py-5 sm:px-6 sm:py-8 lg:px-8">
+
+    <h1 class="sr-only"><?= e($storeName) ?> - Katalog Produk Digital</h1>
 
     <?php if ($q === '' && $activeCat === ''): ?>
     <section class="mx-auto mb-6 max-w-4xl sm:mb-10" aria-label="Banner promosi">
@@ -270,11 +279,11 @@ foreach ($cats as $c) {
                             <?= e($p['icon']) ?>
                         </span>
                         <div class="min-w-0">
-                            <h3 class="line-clamp-2-safe text-sm font-extrabold leading-tight text-white drop-shadow sm:text-base">
-                                <a href="/produk?id=<?= (int) $p['id'] ?>" class="hover:text-pink-300" aria-label="Lihat detail <?= e($p['name']) ?>">
+                            <h2 class="line-clamp-2-safe text-sm font-extrabold leading-tight text-white drop-shadow sm:text-base">
+                                <a href="/produk?id=<?= (int) $p['id'] ?>" class="inline-block py-0.5 hover:text-pink-300" aria-label="Lihat detail <?= e($p['name']) ?>">
                                     <?= e($p['name']) ?>
                                 </a>
-                            </h3>
+                            </h2>
                             <p class="mt-0.5 truncate text-[10.5px] font-semibold text-pink-300 sm:text-[11.5px]">
                                 <?= e($p['subtext']) ?>
                             </p>
@@ -400,5 +409,22 @@ foreach ($cats as $c) {
         </div>
     </section>
 </main>
+
+<?php if ($activeCat === '' && $q === ''):
+    // Data terstruktur untuk mesin pencari (hanya halaman utama katalog).
+    $ldStore = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Store',
+        'name' => $storeName,
+        'url' => base_url() . '/',
+        'image' => base_url() . '/assets/img/banner-1200.jpg',
+        'telephone' => '+' . preg_replace('/\D+/', '', $adminWa),
+        'priceRange' => 'Rp',
+        'currenciesAccepted' => 'IDR',
+        'paymentAccepted' => (string) setting('payments', 'QRIS, DANA / E-Wallet, Transfer Bank'),
+    ];
+    ?>
+    <script type="application/ld+json"><?= json_encode($ldStore, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<?php endif; ?>
 
 <?php require BBY_APP . '/views/partials/cart-drawer.php'; ?>
