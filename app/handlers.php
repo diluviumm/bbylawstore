@@ -821,6 +821,23 @@ function handle_admin_product_save(): never
         redirect('/admin/produk?edit=' . $id);
     }
 
+    // Pindah kategori (opsional): bila berubah, subkategori direset.
+    $catId = post_str('category_id', 40);
+    if ($catId !== '' && $catId !== $product['category_id']) {
+        $catRow = null;
+        foreach (categories_all() as $c) {
+            if ($c['id'] === $catId) {
+                $catRow = $c;
+                break;
+            }
+        }
+        if ($catRow) {
+            db()->prepare('UPDATE products SET category_id = ?, category_name = ? WHERE id = ?')
+                ->execute([$catId, $catRow['name'], $id]);
+            $product['category_id'] = $catId;
+        }
+    }
+
     // Subkategori opsional; harus milik kategori yang sama dengan produk.
     $subId = post_str('subcategory_id', 40);
     if ($subId !== '') {
@@ -856,6 +873,188 @@ function handle_admin_product_save(): never
     audit('product.update', $product['name'] . ' → ' . $name, $admin['username']);
     flash('ok', 'Produk diperbarui.');
     redirect('/admin/produk?edit=' . $id);
+}
+
+/**
+ * Tambah produk baru ke kategori mana pun.
+ * Satu transaksi: produk + varian pertama; audit dicatat sekali.
+ */
+function handle_admin_product_create(): never
+{
+    $admin = require_admin();
+
+    $catId = post_str('category_id', 40);
+    $catRow = null;
+    foreach (categories_all() as $c) {
+        if ($c['id'] === $catId) {
+            $catRow = $c;
+            break;
+        }
+    }
+    if (!$catRow) {
+        flash('error', 'Pilih kategori untuk produk baru.');
+        redirect('/admin/produk');
+    }
+
+    $name = post_str('name', 120);
+    if (mb_strlen($name) < 2) {
+        flash('error', 'Nama produk minimal 2 karakter.');
+        redirect('/admin/produk');
+    }
+
+    $subId = post_str('subcategory_id', 40);
+    if ($subId !== '') {
+        $st = db()->prepare('SELECT category_id FROM subcategories WHERE id = ?');
+        $st->execute([$subId]);
+        if ($st->fetchColumn() !== $catId) {
+            $subId = '';
+        }
+    }
+
+    $isQuote = post_int('is_quote') === 1 ? 1 : 0;
+    $label = post_str('variant_label', 60);
+    if ($label === '') {
+        $label = 'Default';
+    }
+    $price = $isQuote ? 0 : max(0, post_int('variant_price'));
+    $maxRaw = post_str('variant_price_max', 12);
+    $max = ($isQuote || $maxRaw === '') ? null : max(0, (int) $maxRaw);
+    if ($max !== null && $max < $price) {
+        $max = $price;
+    }
+    $stockRaw = post_str('variant_stock', 12);
+    $stock = $stockRaw === '' ? null : max(0, (int) $stockRaw);
+
+    $pdo = db();
+    $sort = (int) $pdo->query('SELECT COALESCE(MAX(sort),0) + 10 FROM products WHERE category_id = ' . $pdo->quote($catId))->fetchColumn();
+
+    $pdo->prepare(
+        'INSERT INTO products (category_id, category_name, name, subtext, description, features, images,
+                               badge, badge_tone, accent, icon, is_quote, is_active, subcategory_id, sort)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+    )->execute([
+        $catId, $catRow['name'], $name,
+        post_str('subtext', 80), post_str('description', 2000),
+        lines_to_json(post_str('features', 2000)), '[]',
+        post_str('badge', 40), 'pink', $catRow['accent'] ?? 'pink',
+        post_str('icon', 16), $isQuote, 1, $subId !== '' ? $subId : null, $sort,
+    ]);
+    $pid = (int) $pdo->lastInsertId();
+
+    $pdo->prepare('INSERT INTO variants (product_id, label, price, price_max, stock, sort) VALUES (?,?,?,?,?,10)')
+        ->execute([$pid, $label, $price, $max, $stock]);
+
+    audit('product.create', $name . ' @ ' . $catRow['name'], $admin['username']);
+    flash('ok', 'Produk "' . $name . '" ditambahkan ke ' . $catRow['name'] . '.');
+    redirect('/admin/produk?edit=' . $pid);
+}
+
+/**
+ * Hapus produk: permanen bila belum pernah dipesan, nonaktifkan bila
+ * pernah dipesan agar riwayat pesanan & pembukuan tidak hilang.
+ */
+function handle_admin_product_delete(): never
+{
+    $admin = require_admin();
+    $id = post_int('product_id');
+    $product = product_by_id($id, true);
+    if (!$product) {
+        flash('error', 'Produk tidak ditemukan.');
+        redirect('/admin/produk');
+    }
+
+    $st = db()->prepare('SELECT COUNT(*) FROM order_items WHERE product_id = ?');
+    $st->execute([$id]);
+    $used = (int) $st->fetchColumn();
+
+    if ($used > 0) {
+        db()->prepare('UPDATE products SET is_active = 0 WHERE id = ?')->execute([$id]);
+        audit('product.deactivate', $product['name'] . ' (' . $used . ' item pesanan)', $admin['username']);
+        flash('ok', 'Produk "' . $product['name'] . '" pernah dipesan → dinonaktifkan (riwayat pesanan tetap aman).');
+    } else {
+        db()->prepare('DELETE FROM variants WHERE product_id = ?')->execute([$id]);
+        db()->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
+        audit('product.delete', $product['name'], $admin['username']);
+        flash('ok', 'Produk "' . $product['name'] . '" dihapus permanen.');
+    }
+    redirect('/admin/produk');
+}
+
+/** Tambah varian ke produk yang sudah ada. */
+function handle_admin_variant_add(): never
+{
+    $admin = require_admin();
+    $pid = post_int('product_id');
+    $product = product_by_id($pid, true);
+    if (!$product) {
+        flash('error', 'Produk tidak ditemukan.');
+        redirect('/admin/produk');
+    }
+
+    $label = post_str('label', 60);
+    if ($label === '') {
+        flash('error', 'Nama paket/varian wajib diisi.');
+        redirect('/admin/produk?edit=' . $pid);
+    }
+    $st = db()->prepare('SELECT COUNT(*) FROM variants WHERE product_id = ? AND label = ?');
+    $st->execute([$pid, $label]);
+    if ((int) $st->fetchColumn() > 0) {
+        flash('error', 'Paket "' . $label . '" sudah ada di produk ini.');
+        redirect('/admin/produk?edit=' . $pid);
+    }
+
+    $price = max(0, post_int('price'));
+    $maxRaw = post_str('price_max', 12);
+    $max = $maxRaw === '' ? null : max(0, (int) $maxRaw);
+    if ($max !== null && $max < $price) {
+        $max = $price;
+    }
+    $stockRaw = post_str('stock', 12);
+    $stock = $stockRaw === '' ? null : max(0, (int) $stockRaw);
+
+    $sort = (int) db()->query('SELECT COALESCE(MAX(sort),0) + 10 FROM variants WHERE product_id = ' . (int) $pid)->fetchColumn();
+    db()->prepare('INSERT INTO variants (product_id, label, price, price_max, stock, sort) VALUES (?,?,?,?,?,?)')
+        ->execute([$pid, $label, $price, $max, $stock, $sort]);
+
+    audit('variant.add', $product['name'] . ': ' . $label, $admin['username']);
+    flash('ok', 'Paket "' . $label . '" ditambahkan.');
+    redirect('/admin/produk?edit=' . $pid);
+}
+
+/** Hapus varian (minimal satu varian harus tersisa). */
+function handle_admin_variant_delete(): never
+{
+    $admin = require_admin();
+    $vid = post_int('variant_id');
+    $st = db()->prepare('SELECT v.*, p.name AS product_name FROM variants v JOIN products p ON p.id = v.product_id WHERE v.id = ?');
+    $st->execute([$vid]);
+    $variant = $st->fetch();
+    if (!$variant) {
+        flash('error', 'Paket tidak ditemukan.');
+        redirect('/admin/produk');
+    }
+    $pid = (int) $variant['product_id'];
+
+    $cnt = db()->prepare('SELECT COUNT(*) FROM variants WHERE product_id = ?');
+    $cnt->execute([$pid]);
+    if ((int) $cnt->fetchColumn() <= 1) {
+        flash('error', 'Minimal satu paket harus tersisa di produk ini.');
+        redirect('/admin/produk?edit=' . $pid);
+    }
+
+    // Varian yang pernah dipesan tetap dihapus? Tidak: nonaktifkan demi riwayat.
+    $used = db()->prepare('SELECT COUNT(*) FROM order_items WHERE variant_id = ?');
+    $used->execute([$vid]);
+    if ((int) $used->fetchColumn() > 0) {
+        db()->prepare('UPDATE variants SET is_active = 0 WHERE id = ?')->execute([$vid]);
+        audit('variant.deactivate', $variant['product_name'] . ': ' . $variant['label'], $admin['username']);
+        flash('ok', 'Paket pernah dipesan → dinonaktifkan (riwayat aman).');
+    } else {
+        db()->prepare('DELETE FROM variants WHERE id = ?')->execute([$vid]);
+        audit('variant.delete', $variant['product_name'] . ': ' . $variant['label'], $admin['username']);
+        flash('ok', 'Paket "' . $variant['label'] . '" dihapus.');
+    }
+    redirect('/admin/produk?edit=' . $pid);
 }
 
 function handle_admin_stock(): never

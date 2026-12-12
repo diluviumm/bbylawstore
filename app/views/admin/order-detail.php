@@ -44,7 +44,7 @@ $waText = 'Halo ' . $order['customer_name'] . ', terkait pesanan ' . $order['cod
 
         <div class="card overflow-hidden">
             <h2 class="border-b border-[#f6dbe6] dark:border-[#3d2340] px-4 py-3 text-xs font-black uppercase tracking-wider text-[#6b5563] dark:text-[#c9aec4] sm:px-5">Item pesanan</h2>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel yang dapat digeser">
+            <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="Tabel yang dapat digeser">
                 <table class="w-full min-w-[520px] text-left text-xs">
                     <thead class="bg-[#fdf6f9] dark:bg-[#140b1a]">
                         <tr>

@@ -160,7 +160,7 @@ foreach ($cats as $c) {
     <?php endif; ?>
 
     <section class="mb-5 space-y-2.5 sm:mb-7 sm:space-y-3" aria-label="Filter kategori">
-        <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+        <div class="no-scrollbar relative flex items-center gap-2 overflow-x-auto pb-1">
             <a href="/<?= $q !== '' ? '?q=' . urlencode($q) : '' ?>"
                data-nav-cat=""
                class="nav-pill <?= $activeCat === '' ? 'nav-pill-active' : '' ?>">
@@ -188,7 +188,7 @@ foreach ($cats as $c) {
         </div>
 
         <?php foreach ($allSubcats as $barCat => $barSubs): if (!$barSubs) continue; ?>
-            <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 <?= $activeCat === $barCat ? '' : 'hidden' ?>"
+            <div class="no-scrollbar relative flex items-center gap-2 overflow-x-auto pb-1 <?= $activeCat === $barCat ? '' : 'hidden' ?>"
                  data-sub-bar="<?= e($barCat) ?>"
                  aria-label="Subkategori <?= e($catNames[$barCat] ?? $barCat) ?>">
                 <a href="/?kategori=<?= urlencode($barCat) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"

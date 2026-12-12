@@ -172,6 +172,22 @@ function csv_safe(string|int|float|null $v): string
     return preg_match('/^[=+\-@\t\r]/', $s) ? "'" . $s : $s;
 }
 
+/**
+ * Ubah teks multi-baris (daftar fitur produk) menjadi JSON array string.
+ * Baris kosong dibuang, duplikat dihapus, tiap baris maks 160 karakter.
+ */
+function lines_to_json(string $text): string
+{
+    $out = [];
+    foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+        $line = mb_substr(trim($line), 0, 160);
+        if ($line !== '') {
+            $out[] = $line;
+        }
+    }
+    return json_encode(array_values(array_unique($out)), JSON_UNESCAPED_UNICODE) ?: '[]';
+}
+
 require __DIR__ . '/views.php';
 require __DIR__ . '/handlers.php';
 require __DIR__ . '/pages.php';

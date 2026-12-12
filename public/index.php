@@ -117,6 +117,14 @@ try {
                 break;
             case '/admin/produk/simpan':
                 handle_admin_product_save();
+            case '/admin/produk/tambah':
+                handle_admin_product_create();
+            case '/admin/produk/hapus':
+                handle_admin_product_delete();
+            case '/admin/varian/tambah':
+                handle_admin_variant_add();
+            case '/admin/varian/hapus':
+                handle_admin_variant_delete();
                 break;
             case '/admin/produk/stok':
                 handle_admin_stock();

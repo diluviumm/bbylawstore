@@ -14,7 +14,7 @@ declare(strict_types=1);
         <p class="text-[11px] text-[#6f5568] dark:text-[#c6a9bf]">Halaman <?= (int) $page ?> dari <?= (int) $pages ?></p>
     </div>
 
-    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel audit log">
+    <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="Tabel audit log">
         <table class="w-full min-w-[640px] text-left text-xs">
             <thead class="bg-[#fdf6f9] dark:bg-[#140b1a]">
                 <tr>

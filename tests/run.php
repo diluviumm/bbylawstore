@@ -193,6 +193,15 @@ t('angka int biasa', csv_safe(125000) === '125000');
 t('null jadi kosong', csv_safe(null) === '');
 t('formula di tengah aman', csv_safe('a=b') === 'a=b');
 
+echo "\n[lines_to_json]\n";
+t('baris jadi array', lines_to_json("Satu\nDua") === '["Satu","Dua"]');
+t('baris kosong dibuang', lines_to_json("A\n\n  \nB") === '["A","B"]');
+t('spasi dirapikan', lines_to_json("  A  \n B ") === '["A","B"]');
+t('duplikat dihapus', lines_to_json("A\nA\nB") === '["A","B"]');
+t('kosong jadi []', lines_to_json('') === '[]');
+t('baris panjang dipotong', mb_strlen(json_decode(lines_to_json(str_repeat('x', 300)), true)[0]) === 160);
+t('unicode aman', lines_to_json('Garansi ✓') === '["Garansi ✓"]');
+
 // bersihkan db uji
 @unlink(sys_get_temp_dir() . '/bbylaa-test-' . getmypid() . '.sqlite');
 

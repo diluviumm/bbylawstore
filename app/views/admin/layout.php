@@ -79,7 +79,7 @@ foreach (categories_all() as $c) {
             </a>
         </div>
 
-        <nav class="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 lg:mt-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-3 lg:pb-4"
+        <nav class="no-scrollbar relative flex gap-1 overflow-x-auto px-3 pb-3 lg:mt-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-3 lg:pb-4"
              aria-label="Navigasi admin">
             <?php foreach ($navItems as $item): ?>
                 <a href="<?= e($item['href']) ?>"

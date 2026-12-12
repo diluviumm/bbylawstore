@@ -59,7 +59,7 @@ foreach ($product['variants'] as $v) {
         <div class="lg:col-span-3">
             <div class="card overflow-hidden">
                 <?php if ($product['images']): ?>
-                    <div class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto" tabindex="0" role="group" aria-label="Galeri contoh produk">
+                    <div class="no-scrollbar relative flex snap-x snap-mandatory overflow-x-auto" tabindex="0" role="group" aria-label="Galeri contoh produk">
                         <?php foreach ($product['images'] as $img): ?>
                             <img src="/assets/img/<?= e($img) ?>" alt="Contoh <?= e($product['name']) ?>"
                                  loading="lazy" width="800" height="450"
@@ -178,7 +178,7 @@ foreach ($product['variants'] as $v) {
     <?php if (!$product['is_quote'] && count($product['variants']) > 1): ?>
         <section class="card mt-6 p-5 sm:p-6">
             <h2 class="ink mb-3 text-sm font-black">Daftar harga</h2>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Daftar harga">
+            <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="Daftar harga">
                 <table class="w-full min-w-[420px] text-left text-xs">
                     <thead>
                         <tr class="border-b border-[#f6dbe6] dark:border-[#3d2340]">
