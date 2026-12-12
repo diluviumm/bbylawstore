@@ -57,7 +57,7 @@ if (!function_exists('bby_emoji_picks')) {
         <div class="mt-1 flex flex-wrap gap-1">
             <?php foreach ($emojis as $em): ?>
                 <button type="button" data-emoji="<?= e($em) ?>" data-emoji-for="<?= e($targetId) ?>"
-                        class="rounded-lg border border-[#f0d3e0] dark:border-[#4a2b50] px-1.5 py-0.5 text-xs hover:bg-pink-50 dark:hover:bg-pink-500/10"
+                        class="flex h-6 min-w-6 items-center justify-center rounded-lg border border-[#f0d3e0] dark:border-[#4a2b50] px-1.5 text-xs hover:bg-pink-50 dark:hover:bg-pink-500/10"
                         aria-label="Pakai emoji <?= e($em) ?>"><?= e($em) ?></button>
             <?php endforeach; ?>
         </div>
