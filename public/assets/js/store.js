@@ -653,6 +653,124 @@
             });
         });
 
+        // ------------------------------- katalog instan (cari + kategori)
+        // Karena seluruh kartu sudah dirender server, filter dilakukan di
+        // browser: 0 request, 0 muat ulang. Tautan & form asli tetap ada
+        // sebagai fallback tanpa JS.
+        (function initCatalog() {
+            var grid = document.getElementById('catalog-grid');
+            if (!grid) return;
+
+            var cards = Array.prototype.slice.call(grid.querySelectorAll('[data-product-card]'));
+            if (!cards.length) return;
+
+            var inputs = ['q-desktop', 'q-mobile']
+                .map(function (id) { return document.getElementById(id); })
+                .filter(Boolean);
+            var countEl = document.getElementById('catalog-count');
+            var emptyEl = document.getElementById('empty-filter');
+            var state = { q: '', cat: '', sub: '' };
+
+            function readUrl() {
+                var u = new URL(window.location.href);
+                state.q = (u.searchParams.get('q') || '').trim();
+                state.cat = u.searchParams.get('kategori') || '';
+                state.sub = u.searchParams.get('sub') || '';
+            }
+
+            function buildUrl() {
+                var u = new URL(window.location.href);
+                if (state.q) { u.searchParams.set('q', state.q); } else { u.searchParams.delete('q'); }
+                if (state.cat) { u.searchParams.set('kategori', state.cat); } else { u.searchParams.delete('kategori'); }
+                if (state.cat && state.sub) { u.searchParams.set('sub', state.sub); } else { u.searchParams.delete('sub'); }
+                return u.pathname + (u.search || '');
+            }
+
+            function paintCount(shown) {
+                if (!countEl) return;
+                var active = state.q !== '' || state.cat !== '';
+                countEl.classList.toggle('hidden', !active);
+                if (!active) return;
+                // textContent, bukan innerHTML: q berasal dari ketikan pengguna.
+                countEl.textContent = shown + ' layanan ditemukan' +
+                    (state.q ? ' untuk “' + state.q + '”' : '') + '. ';
+                var reset = document.createElement('a');
+                reset.href = '/';
+                reset.className = 'ml-1 font-bold text-pink-700 underline hover:text-pink-900 dark:text-pink-300';
+                reset.textContent = 'Reset';
+                countEl.appendChild(reset);
+            }
+
+            function apply(animate) {
+                var q = state.q.toLowerCase();
+                var shown = 0;
+                cards.forEach(function (card) {
+                    var ok = (state.cat === '' || card.dataset.productCategory === state.cat) &&
+                        (state.sub === '' || card.dataset.productSubcategory === state.sub) &&
+                        (q === '' || (card.dataset.search || '').indexOf(q) !== -1);
+                    card.classList.toggle('hidden', !ok);
+                    if (ok) shown++;
+                });
+
+                document.querySelectorAll('[data-sub-bar]').forEach(function (bar) {
+                    bar.classList.toggle('hidden', bar.dataset.subBar !== state.cat);
+                });
+                document.querySelectorAll('a[data-nav-cat]').forEach(function (a) {
+                    a.classList.toggle('nav-pill-active', a.dataset.navCat === state.cat);
+                });
+                document.querySelectorAll('a[data-nav-sub]').forEach(function (a) {
+                    a.classList.toggle('nav-pill-active',
+                        a.dataset.navParent === state.cat && a.dataset.navSub === state.sub);
+                });
+
+                inputs.forEach(function (i) { if (i.value !== state.q) i.value = state.q; });
+                paintCount(shown);
+                if (emptyEl) emptyEl.classList.toggle('hidden', shown !== 0);
+
+                if (animate) {
+                    grid.classList.remove('catalog-enter');
+                    void grid.offsetWidth; // paksa restart animasi
+                    grid.classList.add('catalog-enter');
+                }
+            }
+
+            inputs.forEach(function (input) {
+                input.addEventListener('input', function () {
+                    state.q = input.value.trim();
+                    apply(true);
+                    window.history.replaceState(null, '', buildUrl());
+                });
+                // Enter tetap membiarkan form GET lama bekerja (fallback).
+            });
+
+            document.querySelectorAll('a[data-nav-cat]').forEach(function (a) {
+                a.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    state.cat = a.dataset.navCat;
+                    state.sub = '';
+                    apply(true);
+                    window.history.pushState(null, '', buildUrl());
+                });
+            });
+            document.querySelectorAll('a[data-nav-sub]').forEach(function (a) {
+                a.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    state.cat = a.dataset.navParent;
+                    state.sub = a.dataset.navSub;
+                    apply(true);
+                    window.history.pushState(null, '', buildUrl());
+                });
+            });
+
+            window.addEventListener('popstate', function () {
+                readUrl();
+                apply(true);
+            });
+
+            readUrl();
+            if (state.q || state.cat || state.sub) apply(false);
+        })();
+
         refreshIcons();
     });
 })();

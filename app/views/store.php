@@ -2,8 +2,8 @@
 /**
  * Halaman katalog.
  *
- * @var array $cats, $products, $openMap, $cart
- * @var string $q, $activeCat, $theme
+ * @var array $cats, $products, $subcats, $allSubcats, $openMap, $cart
+ * @var string $q, $activeCat, $activeSub, $theme
  */
 declare(strict_types=1);
 
@@ -17,6 +17,10 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
 $storeName = setting('store_name', 'Bbylaa Store');
 $storeTagline = setting('store_tagline', 'APK, Joki & Top Up');
 $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Trusted 100%');
+$catNames = [];
+foreach ($cats as $c) {
+    $catNames[$c['id']] = $c['name'];
+}
 ?>
 
 <header class="sticky top-0 z-40 border-b border-[#f6dbe6] bg-white/85 backdrop-blur-md dark:border-[#3d2340] dark:bg-[#140b1a]/90">
@@ -149,6 +153,7 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
     <section class="mb-5 space-y-2.5 sm:mb-7 sm:space-y-3" aria-label="Filter kategori">
         <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
             <a href="/<?= $q !== '' ? '?q=' . urlencode($q) : '' ?>"
+               data-nav-cat=""
                class="nav-pill <?= $activeCat === '' ? 'nav-pill-active' : '' ?>">
                 <i data-lucide="layout-grid" class="mr-1 inline h-3.5 w-3.5"></i> Semua
             </a>
@@ -158,6 +163,7 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
                 ?>
                 <?php if ($isOpen): ?>
                     <a href="<?= e($href) ?>"
+                       data-nav-cat="<?= e($c['id']) ?>"
                        class="nav-pill <?= $activeCat === $c['id'] ? 'nav-pill-active' : '' ?>">
                         <span aria-hidden="true"><?= e($c['emoji']) ?></span>
                         <?= e($c['name']) ?>
@@ -172,28 +178,30 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
             <?php endforeach; ?>
         </div>
 
-        <?php if ($activeCat !== '' && $subcats): ?>
-            <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1" aria-label="Subkategori">
-                <a href="/?kategori=<?= urlencode($activeCat) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
-                   class="nav-pill <?= $activeSub === '' ? 'nav-pill-active' : '' ?>">
+        <?php foreach ($allSubcats as $barCat => $barSubs): if (!$barSubs) continue; ?>
+            <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 <?= $activeCat === $barCat ? '' : 'hidden' ?>"
+                 data-sub-bar="<?= e($barCat) ?>"
+                 aria-label="Subkategori <?= e($catNames[$barCat] ?? $barCat) ?>">
+                <a href="/?kategori=<?= urlencode($barCat) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+                   data-nav-parent="<?= e($barCat) ?>" data-nav-sub=""
+                   class="nav-pill <?= $activeCat === $barCat && $activeSub === '' ? 'nav-pill-active' : '' ?>">
                     <i data-lucide="layers" class="mr-1 inline h-3.5 w-3.5"></i> Semua
                 </a>
-                <?php foreach ($subcats as $s): ?>
-                    <a href="/?kategori=<?= urlencode($activeCat) ?>&sub=<?= urlencode($s['id']) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
-                       class="nav-pill <?= $activeSub === $s['id'] ? 'nav-pill-active' : '' ?>">
+                <?php foreach ($barSubs as $s): ?>
+                    <a href="/?kategori=<?= urlencode($barCat) ?>&sub=<?= urlencode($s['id']) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+                       data-nav-parent="<?= e($barCat) ?>" data-nav-sub="<?= e($s['id']) ?>"
+                       class="nav-pill <?= $activeCat === $barCat && $activeSub === $s['id'] ? 'nav-pill-active' : '' ?>">
                         <?php if ($s['emoji'] !== ''): ?><span aria-hidden="true"><?= e($s['emoji']) ?></span><?php endif; ?>
                         <?= e($s['name']) ?>
                     </a>
                 <?php endforeach; ?>
             </div>
-        <?php endif; ?>
+        <?php endforeach; ?>
 
-        <?php if ($q !== '' || $activeCat !== ''): ?>
-            <p class="ink-muted text-xs font-semibold">
-                <?= count($products) ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
-                <a href="/" class="ml-1 font-bold text-pink-700 underline hover:text-pink-900 dark:text-pink-300">Reset</a>
-            </p>
-        <?php endif; ?>
+        <p id="catalog-count" aria-live="polite" class="ink-muted text-xs font-semibold <?= ($q !== '' || $activeCat !== '') ? '' : 'hidden' ?>">
+            <?= count($products) ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
+            <a href="/" class="ml-1 font-bold text-pink-700 underline hover:text-pink-900 dark:text-pink-300">Reset</a>
+        </p>
     </section>
 
     <?php if (!$products): ?>
@@ -215,7 +223,7 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
             </div>
         <?php endif; ?>
     <?php else: ?>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+        <div id="catalog-grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             <?php foreach ($products as $p):
                 $isOpen = $openMap[$p['category_id']] ?? false;
                 $accent = accent_classes($p['accent']);
@@ -239,6 +247,8 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
                          data-product-variant="<?= e($first['label']) ?>"
                          data-product-price="<?= e($priceText($first)) ?>"
                          data-product-category="<?= e($p['category_id']) ?>"
+                         data-product-subcategory="<?= e((string) ($p['subcategory_id'] ?? '')) ?>"
+                         data-search="<?= e(mb_strtolower($p['name'] . ' ' . $p['subtext'] . ' ' . $p['description'] . ' ' . $p['category_name'])) ?>"
                          data-product-joki="<?= $p['is_quote'] ? '1' : '0' ?>"
                          data-game-label="<?= e($g['label']) ?>"
                          data-game-placeholder="<?= e($g['placeholder']) ?>"
@@ -349,6 +359,12 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
                     </div>
                 </article>
             <?php endforeach; ?>
+        </div>
+        <div id="empty-filter" class="card hidden px-4 py-16 text-center">
+            <i data-lucide="package-search" class="mx-auto mb-3 h-12 w-12 text-pink-500 dark:text-pink-400"></i>
+            <h2 class="text-base font-bold ink">Layanan tidak ditemukan</h2>
+            <p class="ink-muted mt-1 text-sm">Coba kata kunci lain atau lihat semua kategori.</p>
+            <a href="/" class="btn-primary mt-4 px-4 py-2 text-sm">Lihat semua</a>
         </div>
     <?php endif; ?>
 

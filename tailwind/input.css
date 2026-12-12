@@ -175,6 +175,14 @@
     .no-scrollbar { scrollbar-width: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
 
+    /* Transisi halus saat hasil filter katalog berubah (dimatikan otomatis
+       oleh aturan prefers-reduced-motion di base). */
+    .catalog-enter { animation: catalog-in 0.14s ease-out; }
+    @keyframes catalog-in {
+        from { opacity: 0; transform: translateY(2px); }
+        to   { opacity: 1; transform: none; }
+    }
+
     .line-clamp-2-safe {
         display: -webkit-box;
         -webkit-line-clamp: 2;

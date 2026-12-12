@@ -63,6 +63,7 @@ function render_store(): void
         'desc'     => 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.',
         'cats'     => $cats,
         'subcats'  => $subcats,
+        'allSubcats' => subcategories_grouped(true),
         'products' => $filtered,
         'openMap'  => $openMap,
         'q'        => $q,
