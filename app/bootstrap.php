@@ -458,6 +458,58 @@ function valid_slug(string $s): bool
     return (bool) preg_match('/^[a-z0-9][a-z0-9-]{0,39}$/', $s);
 }
 
+/**
+ * Ubah nama yang diketik pemilik toko menjadi ID yang aman untuk alamat
+ * halaman: "Aplikasi Premium & Tools!" -> "aplikasi-premium-dan-tools".
+ * Selalu menghasilkan sesuatu yang valid (fallback "kategori").
+ */
+function slugify(string $text): string
+{
+    $text = mb_strtolower(trim($text), 'UTF-8');
+    $text = str_replace('&', ' dan ', $text);
+    $text = strtr($text, [
+        'á' => 'a', 'à' => 'a', 'â' => 'a', 'ä' => 'a', 'ã' => 'a',
+        'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i',
+        'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'ö' => 'o', 'õ' => 'o',
+        'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u',
+        'ç' => 'c', 'ñ' => 'n',
+    ]);
+    $text = preg_replace('/[^a-z0-9]+/', '-', $text) ?? '';
+    $text = trim(substr(trim($text, '-'), 0, 40), '-');
+    return $text !== '' ? $text : 'kategori';
+}
+
+/**
+ * ID unik untuk tabel kategori/subkategori: "canva" -> "canva-2" -> ...
+ * $table dibatasi whitelist karena nama tabel tidak bisa di-bind sebagai
+ * parameter SQL.
+ */
+function unique_slug(string $base, string $table, ?string $exceptId = null): string
+{
+    if (!in_array($table, ['categories', 'subcategories'], true)) {
+        throw new InvalidArgumentException('Tabel tidak dikenal.');
+    }
+    $base = rtrim(substr($base, 0, 36), '-') ?: 'kategori';
+    $st = db()->prepare(
+        "SELECT COUNT(*) FROM {$table} WHERE id = ?" . ($exceptId !== null ? ' AND id <> ?' : '')
+    );
+    $try = $base;
+    $n = 1;
+    while (true) {
+        $args = [$try];
+        if ($exceptId !== null) {
+            $args[] = $exceptId;
+        }
+        $st->execute($args);
+        if ((int) $st->fetchColumn() === 0) {
+            return $try;
+        }
+        $n++;
+        $try = $base . '-' . $n;
+    }
+}
+
 function products_all(): array
 {
     static $products = null;

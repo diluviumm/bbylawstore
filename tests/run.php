@@ -143,6 +143,46 @@ t('hanya buka', count(subcategories_all('streaming', true)) === 0);
 $grouped = subcategories_grouped();
 t('grouped per kategori', count($grouped['aplikasi'] ?? []) === 2 && count($grouped['streaming'] ?? []) === 1);
 
+echo "\n[slugify]\n";
+t('spasi → strip', slugify('Aplikasi Premium') === 'aplikasi-premium', slugify('Aplikasi Premium'));
+t('& → dan', slugify('AI & Bot') === 'ai-dan-bot', slugify('AI & Bot'));
+t('huruf besar kecil', slugify('Top Up GAME') === 'top-up-game');
+t('emoji dibuang', slugify('🔥 Trending') === 'trending', slugify('🔥 Trending'));
+t('simbol dibuang', slugify('Streaming Film!!! (VIP)') === 'streaming-film-vip');
+t('aksen ditransliterasi', slugify('Café Crème') === 'cafe-creme', slugify('Café Crème'));
+t('tanda hubung ganda dirapikan', slugify('a---b   c') === 'a-b-c');
+t('maks 40 karakter', strlen(slugify(str_repeat('kata ', 20))) <= 40, strlen(slugify(str_repeat('kata ', 20))));
+t('kosong → fallback', slugify('   ') === 'kategori');
+t('emoji saja → fallback', slugify('🎨🎮') === 'kategori');
+t('non-latin → fallback', slugify('日本語') === 'kategori');
+t('angka dipertahankan', slugify('Paket 2 Bulan') === 'paket-2-bulan');
+
+echo "\n[unique_slug]\n";
+t('id bebas tetap', unique_slug('baru-banget', 'subcategories') === 'baru-banget');
+t('bentrok → -2', unique_slug('canva', 'subcategories') === 'canva-2', unique_slug('canva', 'subcategories'));
+t('bentrok kecuali diri sendiri', unique_slug('canva', 'subcategories', 'canva') === 'canva');
+db()->exec("INSERT OR IGNORE INTO subcategories (id, category_id, name) VALUES ('gas', 'aplikasi', 'Gas')");
+t('pertama', unique_slug('gas', 'subcategories') === 'gas-2');
+db()->exec("INSERT OR IGNORE INTO subcategories (id, category_id, name) VALUES ('gas-2', 'aplikasi', 'Gas 2')");
+t('kedua → -3', unique_slug('gas', 'subcategories') === 'gas-3', unique_slug('gas', 'subcategories'));
+t('tabel asing ditolak', (function (): bool {
+    try { unique_slug('x', 'admin_users'); return false; } catch (InvalidArgumentException) { return true; }
+})());
+
+echo "\n[admin_reorder]\n";
+db()->exec("INSERT OR IGNORE INTO categories (id,name,sort) VALUES ('c-a','A',30),('c-b','B',10),('c-c','C',20)");
+admin_reorder('categories', 'c-a', 'up');
+$order = db()->query("SELECT id FROM categories WHERE id LIKE 'c-%' ORDER BY sort")->fetchAll(PDO::FETCH_COLUMN);
+t('tukar posisi naik', $order === ['c-b', 'c-a', 'c-c'], implode(',', $order));
+admin_reorder('categories', 'c-b', 'down');
+$order = db()->query("SELECT id FROM categories WHERE id LIKE 'c-%' ORDER BY sort")->fetchAll(PDO::FETCH_COLUMN);
+t('tukar posisi turun', $order === ['c-a', 'c-b', 'c-c'], implode(',', $order));
+admin_reorder('categories', 'c-a', 'up');
+$order = db()->query("SELECT id FROM categories WHERE id LIKE 'c-%' ORDER BY sort")->fetchAll(PDO::FETCH_COLUMN);
+t('di ujung atas = tidak berubah', $order === ['c-a', 'c-b', 'c-c'], implode(',', $order));
+$sorts = array_map('intval', db()->query("SELECT sort FROM categories WHERE id LIKE 'c-%' ORDER BY sort")->fetchAll(PDO::FETCH_COLUMN));
+t('sort dinormalisasi 10/20/30', $sorts === [10, 20, 30], implode(',', $sorts));
+
 // bersihkan db uji
 @unlink(sys_get_temp_dir() . '/bbylaa-test-' . getmypid() . '.sqlite');
 

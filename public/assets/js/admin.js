@@ -187,5 +187,29 @@
                 if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
             });
         });
+
+        // ------------------------------------ emoji siap-klik & pratinjau pill
+        document.querySelectorAll('[data-emoji]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var target = document.getElementById(btn.dataset.emojiFor);
+                if (!target) return;
+                target.value = btn.dataset.emoji;
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                target.focus();
+            });
+        });
+
+        document.querySelectorAll('[data-pill-name]').forEach(function (input) {
+            var pill = document.getElementById(input.dataset.pillName);
+            if (!pill) return;
+            var form = input.closest('form');
+            var emoji = form ? form.querySelector('input[name="emoji"]') : null;
+            function paint() {
+                var name = input.value.trim();
+                pill.textContent = ((emoji && emoji.value) ? emoji.value + ' ' : '') + (name || 'Contoh');
+            }
+            input.addEventListener('input', paint);
+            if (emoji) emoji.addEventListener('input', paint);
+        });
     });
 })();
