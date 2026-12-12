@@ -564,6 +564,61 @@ function handle_admin_note(): never
 function handle_admin_category(): never
 {
     $admin = require_admin();
+    $action = post_str('action', 20) ?: 'toggle';
+
+    if ($action === 'save') {
+        $id = strtolower(post_str('id', 40));
+        $name = post_str('name', 60);
+        $emoji = trim(post_str('emoji', 8));
+        $sort = post_int('sort');
+        if (!valid_slug($id)) {
+            flash('error', 'ID kategori: huruf kecil, angka, tanda hubung (maks 40).');
+            redirect('/admin/pengaturan');
+        }
+        if ($name === '') {
+            flash('error', 'Nama kategori wajib diisi.');
+            redirect('/admin/pengaturan');
+        }
+        $st = db()->prepare('SELECT COUNT(*) FROM categories WHERE id = ?');
+        $st->execute([$id]);
+        if ((int) $st->fetchColumn() > 0) {
+            db()->prepare('UPDATE categories SET name = ?, emoji = ?, sort = ? WHERE id = ?')
+                ->execute([$name, $emoji, $sort, $id]);
+            audit('category.update', $id . ' → ' . $name, $admin['username']);
+            flash('ok', 'Kategori diperbarui.');
+        } else {
+            db()->prepare('INSERT INTO categories (id, name, emoji, sort, is_open) VALUES (?,?,?,?,1)')
+                ->execute([$id, $name, $emoji, $sort]);
+            audit('category.create', $id . ' → ' . $name, $admin['username']);
+            flash('ok', 'Kategori ditambahkan.');
+        }
+        redirect('/admin/pengaturan');
+    }
+
+    if ($action === 'delete') {
+        $id = post_str('id', 40);
+        $st = db()->prepare('SELECT name FROM categories WHERE id = ?');
+        $st->execute([$id]);
+        $name = $st->fetchColumn();
+        if ($name === false) {
+            flash('error', 'Kategori tidak ditemukan.');
+            redirect('/admin/pengaturan');
+        }
+        $st = db()->prepare('SELECT COUNT(*) FROM products WHERE category_id = ?');
+        $st->execute([$id]);
+        $prodCount = (int) $st->fetchColumn();
+        if ($prodCount > 0) {
+            flash('error', "Kategori {$name} masih punya {$prodCount} produk. Pindahkan produk dulu.");
+            redirect('/admin/pengaturan');
+        }
+        db()->prepare('DELETE FROM subcategories WHERE category_id = ?')->execute([$id]);
+        db()->prepare('DELETE FROM categories WHERE id = ?')->execute([$id]);
+        audit('category.delete', $name, $admin['username']);
+        flash('ok', 'Kategori dihapus.');
+        redirect('/admin/pengaturan');
+    }
+
+    // Default: sakelar buka/tutup (dipakai JS admin, respons JSON).
     $id = post_str('category_id', 40);
     $open = post_int('is_open') === 1 ? 1 : 0;
 
@@ -577,6 +632,88 @@ function handle_admin_category(): never
     db()->prepare('UPDATE categories SET is_open = ? WHERE id = ?')->execute([$open, $id]);
     audit('category.toggle', $name . ' → ' . ($open ? 'buka' : 'tutup'), $admin['username']);
 
+    json_response(['ok' => true, 'is_open' => $open, 'label' => $open ? 'Buka' : 'Tutup']);
+}
+
+function handle_admin_subcategory(): never
+{
+    $admin = require_admin();
+    $action = post_str('action', 20) ?: 'toggle';
+
+    if ($action === 'save') {
+        $id = strtolower(post_str('id', 40));
+        $catId = post_str('category_id', 40);
+        $name = post_str('name', 60);
+        $emoji = trim(post_str('emoji', 8));
+        $sort = post_int('sort');
+        if (!valid_slug($id)) {
+            flash('error', 'ID subkategori: huruf kecil, angka, tanda hubung (maks 40).');
+            redirect('/admin/pengaturan');
+        }
+        if ($name === '') {
+            flash('error', 'Nama subkategori wajib diisi.');
+            redirect('/admin/pengaturan');
+        }
+        $st = db()->prepare('SELECT name FROM categories WHERE id = ?');
+        $st->execute([$catId]);
+        if ($st->fetchColumn() === false) {
+            flash('error', 'Kategori induk tidak ditemukan.');
+            redirect('/admin/pengaturan');
+        }
+        $st = db()->prepare('SELECT category_id FROM subcategories WHERE id = ?');
+        $st->execute([$id]);
+        $oldCat = $st->fetchColumn();
+        if ($oldCat !== false) {
+            if ($oldCat !== $catId) {
+                flash('error', 'Subkategori tidak bisa dipindah kategori. Hapus lalu buat ulang.');
+                redirect('/admin/pengaturan');
+            }
+            db()->prepare('UPDATE subcategories SET name = ?, emoji = ?, sort = ? WHERE id = ?')
+                ->execute([$name, $emoji, $sort, $id]);
+            audit('subcategory.update', $id . ' → ' . $name, $admin['username']);
+            flash('ok', 'Subkategori diperbarui.');
+        } else {
+            db()->prepare('INSERT INTO subcategories (id, category_id, name, emoji, sort, is_open) VALUES (?,?,?,?,?,1)')
+                ->execute([$id, $catId, $name, $emoji, $sort]);
+            audit('subcategory.create', $catId . '/' . $id . ' → ' . $name, $admin['username']);
+            flash('ok', 'Subkategori ditambahkan.');
+        }
+        redirect('/admin/pengaturan');
+    }
+
+    if ($action === 'delete') {
+        $id = post_str('id', 40);
+        $st = db()->prepare('SELECT name FROM subcategories WHERE id = ?');
+        $st->execute([$id]);
+        $name = $st->fetchColumn();
+        if ($name === false) {
+            flash('error', 'Subkategori tidak ditemukan.');
+            redirect('/admin/pengaturan');
+        }
+        $st = db()->prepare('SELECT COUNT(*) FROM products WHERE subcategory_id = ?');
+        $st->execute([$id]);
+        $prodCount = (int) $st->fetchColumn();
+        if ($prodCount > 0) {
+            flash('error', "Subkategori {$name} masih dipakai {$prodCount} produk. Lepas dari produk dulu.");
+            redirect('/admin/pengaturan');
+        }
+        db()->prepare('DELETE FROM subcategories WHERE id = ?')->execute([$id]);
+        audit('subcategory.delete', $name, $admin['username']);
+        flash('ok', 'Subkategori dihapus.');
+        redirect('/admin/pengaturan');
+    }
+
+    // Default: sakelar buka/tutup (respons JSON untuk JS admin).
+    $id = post_str('subcategory_id', 40);
+    $open = post_int('is_open') === 1 ? 1 : 0;
+    $st = db()->prepare('SELECT name FROM subcategories WHERE id = ?');
+    $st->execute([$id]);
+    $name = $st->fetchColumn();
+    if ($name === false) {
+        json_response(['ok' => false, 'error' => 'Subkategori tidak ditemukan.'], 404);
+    }
+    db()->prepare('UPDATE subcategories SET is_open = ? WHERE id = ?')->execute([$open, $id]);
+    audit('subcategory.toggle', $name . ' → ' . ($open ? 'buka' : 'tutup'), $admin['username']);
     json_response(['ok' => true, 'is_open' => $open, 'label' => $open ? 'Buka' : 'Tutup']);
 }
 
@@ -596,8 +733,18 @@ function handle_admin_product_save(): never
         redirect('/admin/produk?edit=' . $id);
     }
 
-    db()->prepare('UPDATE products SET name = ?, badge = ?, is_active = ? WHERE id = ?')
-        ->execute([$name, post_str('badge', 40), post_int('is_active') === 1 ? 1 : 0, $id]);
+    // Subkategori opsional; harus milik kategori yang sama dengan produk.
+    $subId = post_str('subcategory_id', 40);
+    if ($subId !== '') {
+        $st = db()->prepare('SELECT category_id FROM subcategories WHERE id = ?');
+        $st->execute([$subId]);
+        if ($st->fetchColumn() !== $product['category_id']) {
+            $subId = '';
+        }
+    }
+
+    db()->prepare('UPDATE products SET name = ?, badge = ?, is_active = ?, subcategory_id = ? WHERE id = ?')
+        ->execute([$name, post_str('badge', 40), post_int('is_active') === 1 ? 1 : 0, $subId !== '' ? $subId : null, $id]);
 
     // Harga per varian: hanya field yang dikirim yang diubah.
     $prices = $_POST['price'] ?? [];

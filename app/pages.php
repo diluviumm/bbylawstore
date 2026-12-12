@@ -13,6 +13,7 @@ function render_store(): void
     $products = products_all();
     $q = trim((string) ($_GET['q'] ?? ''));
     $cat = trim((string) ($_GET['kategori'] ?? ''));
+    $sub = trim((string) ($_GET['sub'] ?? ''));
     $theme = theme_from_request();
 
     $openMap = [];
@@ -25,34 +26,48 @@ function render_store(): void
         return;
     }
 
-    $filtered = [];
-    foreach ($products as $p) {
-        // Kategori tutup tidak boleh bisa dibuka/dilihat sama sekali.
-        if (!($openMap[$p['category_id']] ?? false)) {
-            continue;
-        }
-        if ($cat !== '' && $p['category_id'] !== $cat) {
-            continue;
-        }
-        if ($q !== '') {
-            $hay = mb_strtolower($p['name'] . ' ' . $p['subtext'] . ' ' . $p['description'] . ' ' . $p['category_name']);
-            if (!str_contains($hay, mb_strtolower($q))) {
-                continue;
+    // Bar kategori kedua: hanya muncul untuk kategori aktif yang punya
+    // subkategori terbuka. Sub yang tidak dikenal ditolak (404), sama
+    // seperti kategori.
+    $subcats = [];
+    $subName = '';
+    if ($cat !== '') {
+        foreach (subcategories_all($cat, true) as $s) {
+            $subcats[$s['id']] = $s;
+            if ($s['id'] === $sub) {
+                $subName = $s['name'];
             }
         }
-        $filtered[] = $p;
+        if ($sub !== '' && $subName === '') {
+            http_response_code(404);
+            echo layout('errors/404', ['title' => 'Subkategori tidak tersedia', 'theme' => 'dark']);
+            return;
+        }
+    } else {
+        $sub = ''; // sub tanpa kategori induk tidak bermakna
     }
+
+    $filtered = catalog_filter($products, $openMap, $cat, $sub, $q);
 
     $cart = cart_lines();
 
+    $title = 'Katalog';
+    if ($subName !== '') {
+        $title = $subName;
+    } elseif ($cat !== '') {
+        $title = category_map()[$cat]['name'] ?? 'Katalog';
+    }
+
     echo layout('store', [
-        'title'    => $cat !== '' ? (category_map()[$cat]['name'] ?? 'Katalog') : 'Katalog',
+        'title'    => $title,
         'desc'     => 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.',
         'cats'     => $cats,
+        'subcats'  => $subcats,
         'products' => $filtered,
         'openMap'  => $openMap,
         'q'        => $q,
         'activeCat'=> $cat,
+        'activeSub'=> $sub,
         'cart'     => $cart,
         'theme'    => $theme,
     ]);
@@ -324,6 +339,7 @@ function render_admin_products(): void
         'admin'    => $admin,
         'products' => products_admin(),
         'cats'     => categories_all(),
+        'subcats'  => subcategories_grouped(),
         'edit'     => $edit,
         'theme' => theme_from_request(),
         'nav'      => 'products',
@@ -338,6 +354,7 @@ function render_admin_settings(): void
         'desc'   => 'Pengaturan toko Bbylaa Store.',
         'admin'  => $admin,
         'cats'   => categories_all(),
+        'subcats'=> subcategories_grouped(),
         'theme' => theme_from_request(),
         'nav'    => 'settings',
     ]);

@@ -114,6 +114,41 @@
             });
         });
 
+        // ------------------------------------------ sakelar subkategori
+        document.querySelectorAll('[data-sub-toggle]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.dataset.subToggle;
+                var next = btn.dataset.open === '1' ? 0 : 1;
+                btn.disabled = true;
+
+                post('/admin/subkategori', { subcategory_id: id, is_open: next }).then(function (res) {
+                    btn.disabled = false;
+                    if (!res.ok) { toast(res.error || 'Gagal mengubah subkategori.', true); return; }
+
+                    btn.dataset.open = res.is_open ? '1' : '0';
+                    btn.setAttribute('aria-checked', res.is_open ? 'true' : 'false');
+                    btn.classList.toggle('bg-pink-700', !!res.is_open);
+                    btn.classList.toggle('bg-slate-300', !res.is_open);
+                    var knob = btn.querySelector('span');
+                    if (knob) {
+                        knob.classList.toggle('translate-x-5', !!res.is_open);
+                        knob.classList.toggle('translate-x-0', !res.is_open);
+                    }
+
+                    var label = document.querySelector('[data-sub-label="' + id + '"]');
+                    if (label) {
+                        label.textContent = res.label;
+                        label.className = 'text-[10px] font-bold ' +
+                            (res.is_open ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#6f5568] dark:text-[#c6a9bf]');
+                    }
+                    toast('Subkategori ' + (res.is_open ? 'dibuka' : 'ditutup'));
+                }).catch(function () {
+                    btn.disabled = false;
+                    toast('Koneksi gagal.', true);
+                });
+            });
+        });
+
         // ------------------------------------------------------ stok varian
         document.querySelectorAll('[data-stock-for]').forEach(function (input) {
             var vid = input.dataset.stockFor;

@@ -40,6 +40,19 @@ foreach ($cats as $c) {
                 </div>
             </div>
 
+            <div>
+                <label for="p-sub" class="mb-1 block text-[11px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Subkategori (bar bawah)</label>
+                <select id="p-sub" name="subcategory_id" class="field py-2 text-sm">
+                    <option value="">— Tanpa subkategori —</option>
+                    <?php foreach (($subcats[$edit['category_id']] ?? []) as $s): ?>
+                        <option value="<?= e($s['id']) ?>" <?= ($edit['subcategory_id'] ?? '') === $s['id'] ? 'selected' : '' ?>>
+                            <?= e(($s['emoji'] !== '' ? $s['emoji'] . ' ' : '') . $s['name']) ?><?= (int) $s['is_open'] === 1 ? '' : ' (tutup)' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Hanya subkategori dari kategori produk ini yang tampil.</p>
+            </div>
+
             <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-[#241520] dark:text-[#f7ecf3]">
                 <input type="hidden" name="is_active" value="0">
                 <input type="checkbox" name="is_active" value="1" <?= (int) $edit['is_active'] === 1 ? 'checked' : '' ?>

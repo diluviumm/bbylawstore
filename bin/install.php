@@ -126,7 +126,21 @@ CREATE TABLE IF NOT EXISTS backgrounds (
     created_at    TEXT NOT NULL,
     is_active     INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS subcategories (
+    id          TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    emoji       TEXT NOT NULL DEFAULT '',
+    sort        INTEGER NOT NULL DEFAULT 0,
+    is_open     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_subcats_category ON subcategories(category_id);
 SQL);
+
+// Migrasi kolom produk → subkategori (idempoten; DB lama tidak perlu di-reset).
+bby_migrate($pdo);
 
 // --------------------------------------------------------------------- katalog
 $cats = [

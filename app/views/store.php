@@ -172,6 +172,22 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
             <?php endforeach; ?>
         </div>
 
+        <?php if ($activeCat !== '' && $subcats): ?>
+            <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1" aria-label="Subkategori">
+                <a href="/?kategori=<?= urlencode($activeCat) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+                   class="nav-pill <?= $activeSub === '' ? 'nav-pill-active' : '' ?>">
+                    <i data-lucide="layers" class="mr-1 inline h-3.5 w-3.5"></i> Semua
+                </a>
+                <?php foreach ($subcats as $s): ?>
+                    <a href="/?kategori=<?= urlencode($activeCat) ?>&sub=<?= urlencode($s['id']) ?><?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+                       class="nav-pill <?= $activeSub === $s['id'] ? 'nav-pill-active' : '' ?>">
+                        <?php if ($s['emoji'] !== ''): ?><span aria-hidden="true"><?= e($s['emoji']) ?></span><?php endif; ?>
+                        <?= e($s['name']) ?>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
         <?php if ($q !== '' || $activeCat !== ''): ?>
             <p class="ink-muted text-xs font-semibold">
                 <?= count($products) ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
@@ -181,12 +197,23 @@ $marquee = setting('marquee_text', 'welcome to bbylaa store ~ Happy Shopping, Tr
     </section>
 
     <?php if (!$products): ?>
-        <div class="card px-4 py-16 text-center">
-            <i data-lucide="package-search" class="mx-auto mb-3 h-12 w-12 text-pink-500 dark:text-pink-400"></i>
-            <h2 class="text-base font-bold ink">Layanan tidak ditemukan</h2>
-            <p class="ink-muted mt-1 text-sm">Coba kata kunci lain atau lihat semua kategori.</p>
-            <a href="/" class="btn-primary mt-4 px-4 py-2 text-sm">Lihat semua</a>
-        </div>
+        <?php if ($allOpenCount === 0): ?>
+            <div class="card px-4 py-16 text-center">
+                <i data-lucide="store" class="mx-auto mb-3 h-12 w-12 text-pink-500 dark:text-pink-400"></i>
+                <h2 class="text-base font-bold ink">Toko sedang tutup</h2>
+                <p class="ink-muted mt-1 text-sm"><?= e(setting('store_closed_msg', 'Layanan ini sedang tutup. Silakan cek kategori lain atau hubungi admin.')) ?></p>
+                <a href="https://wa.me/<?= e($adminWa) ?>" target="_blank" rel="noopener noreferrer" class="btn-primary mt-4 px-4 py-2 text-sm">
+                    <i data-lucide="message-circle" class="h-4 w-4"></i> Hubungi admin
+                </a>
+            </div>
+        <?php else: ?>
+            <div class="card px-4 py-16 text-center">
+                <i data-lucide="package-search" class="mx-auto mb-3 h-12 w-12 text-pink-500 dark:text-pink-400"></i>
+                <h2 class="text-base font-bold ink">Layanan tidak ditemukan</h2>
+                <p class="ink-muted mt-1 text-sm">Coba kata kunci lain atau lihat semua kategori.</p>
+                <a href="/" class="btn-primary mt-4 px-4 py-2 text-sm">Lihat semua</a>
+            </div>
+        <?php endif; ?>
     <?php else: ?>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             <?php foreach ($products as $p):

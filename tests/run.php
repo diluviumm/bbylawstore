@@ -107,6 +107,42 @@ t('placeholder growtopia', str_contains(game_field_info([['product_id' => 202]])
 echo "\n[background url]\n";
 t('url latar lokal', str_starts_with(background_url(), '/assets/img/backgrounds/'));
 
+echo "\n[catalog_filter]\n";
+$openMap = ['aplikasi' => true, 'game' => false];
+$prods = [
+    ['name' => 'Canva Pro', 'subtext' => '', 'description' => '', 'category_name' => 'Aplikasi', 'category_id' => 'aplikasi', 'subcategory_id' => 'canva'],
+    ['name' => 'Gemini Pro', 'subtext' => '', 'description' => '', 'category_name' => 'Aplikasi', 'category_id' => 'aplikasi', 'subcategory_id' => 'gemini'],
+    ['name' => 'Roblox', 'subtext' => '', 'description' => '', 'category_name' => 'Game', 'category_id' => 'game', 'subcategory_id' => 'roblox'],
+    ['name' => 'Tanpa Sub', 'subtext' => '', 'description' => '', 'category_name' => 'Aplikasi', 'category_id' => 'aplikasi', 'subcategory_id' => null],
+];
+t('tanpa filter = hanya kategori buka', count(catalog_filter($prods, $openMap)) === 3, count(catalog_filter($prods, $openMap)));
+t('kategori tutup tersembunyi total', count(catalog_filter($prods, $openMap, 'game')) === 0);
+t('filter subkategori', array_column(catalog_filter($prods, $openMap, 'aplikasi', 'canva'), 'name') === ['Canva Pro']);
+t('sub milik kategori lain = kosong', count(catalog_filter($prods, $openMap, 'aplikasi', 'roblox')) === 0);
+t('produk tanpa sub tidak ikut filter sub', count(catalog_filter($prods, $openMap, 'aplikasi', 'canva')) === 1);
+t('pencarian nama', array_column(catalog_filter($prods, $openMap, '', '', 'gemini'), 'name') === ['Gemini Pro']);
+t('gabungan kategori+sub+cari', count(catalog_filter($prods, $openMap, 'aplikasi', 'gemini', 'pro')) === 1);
+
+echo "\n[valid_slug]\n";
+t('slug valid', valid_slug('aplikasi-2'));
+t('slug huruf besar ditolak', !valid_slug('Aplikasi'));
+t('slug spasi ditolak', !valid_slug('top up'));
+t('slug kosong ditolak', !valid_slug(''));
+t('slug maks 40 ditolak', !valid_slug(str_repeat('a', 41)));
+
+echo "\n[subkategori DB]\n";
+db()->exec('CREATE TABLE IF NOT EXISTS categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT "", sort INTEGER NOT NULL DEFAULT 0, is_open INTEGER NOT NULL DEFAULT 1)');
+db()->exec('CREATE TABLE IF NOT EXISTS subcategories (id TEXT PRIMARY KEY, category_id TEXT NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT "", sort INTEGER NOT NULL DEFAULT 0, is_open INTEGER NOT NULL DEFAULT 1)');
+db()->exec("INSERT OR IGNORE INTO subcategories (id, category_id, name, sort, is_open) VALUES
+    ('canva', 'aplikasi', 'Canva', 10, 1),
+    ('gemini', 'aplikasi', 'Gemini', 20, 1),
+    ('netflix', 'streaming', 'Netflix', 10, 0)");
+t('subcategories_all semua', count(subcategories_all()) === 3);
+t('per kategori', count(subcategories_all('aplikasi')) === 2);
+t('hanya buka', count(subcategories_all('streaming', true)) === 0);
+$grouped = subcategories_grouped();
+t('grouped per kategori', count($grouped['aplikasi'] ?? []) === 2 && count($grouped['streaming'] ?? []) === 1);
+
 // bersihkan db uji
 @unlink(sys_get_temp_dir() . '/bbylaa-test-' . getmypid() . '.sqlite');
 

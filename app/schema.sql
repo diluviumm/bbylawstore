@@ -65,9 +65,17 @@ CREATE TABLE throttle (
     window_start INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE backgrounds (
+CREATE TABLE IF NOT EXISTS backgrounds (
     id INTEGER PRIMARY KEY AUTOINCREMENT, filename TEXT NOT NULL UNIQUE,
     original_name TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL DEFAULT '',
     size INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
     is_active INTEGER NOT NULL DEFAULT 0
 );
+
+-- Subkategori: bar kategori kedua di bawah bar utama (mis. Aplikasi → Canva).
+CREATE TABLE subcategories (
+    id TEXT PRIMARY KEY, category_id TEXT NOT NULL, name TEXT NOT NULL,
+    emoji TEXT NOT NULL DEFAULT '', sort INTEGER NOT NULL DEFAULT 0,
+    is_open INTEGER NOT NULL DEFAULT 1
+);
+-- products.subcategory_id ditambahkan lewat migrasi di bin/install.php.

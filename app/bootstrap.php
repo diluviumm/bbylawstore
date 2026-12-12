@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.3.0';
+const BBY_VERSION = '2.4.0';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -74,6 +74,44 @@ function db(): PDO
     $pdo->exec('PRAGMA busy_timeout = 5000');
 
     return $pdo;
+}
+
+/**
+ * Migrasi skema untuk database yang SUDAH berisi data.
+ *
+ * Berbeda dari bin/install.php (yang menyeed ulang katalog), fungsi ini hanya
+ * menambah struktur baru secara idempoten dan tidak menyentuh isi tabel.
+ * Dipakai bin/migrate.php; install.php juga memanggilnya untuk DB baru.
+ * Mengembalikan daftar langkah yang baru diterapkan.
+ */
+function bby_migrate(PDO $pdo): array
+{
+    $applied = [];
+
+    $tables = array_column($pdo->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(), 'name');
+
+    $pdo->exec(<<<'SQL'
+CREATE TABLE IF NOT EXISTS subcategories (
+    id          TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    emoji       TEXT NOT NULL DEFAULT '',
+    sort        INTEGER NOT NULL DEFAULT 0,
+    is_open     INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_subcats_category ON subcategories(category_id);
+SQL);
+    if (!in_array('subcategories', $tables, true)) {
+        $applied[] = 'tabel subcategories';
+    }
+
+    $cols = array_column($pdo->query('PRAGMA table_info(products)')->fetchAll(), 'name');
+    if ($cols && !in_array('subcategory_id', $cols, true)) {
+        $pdo->exec('ALTER TABLE products ADD COLUMN subcategory_id TEXT');
+        $applied[] = 'kolom products.subcategory_id';
+    }
+
+    return $applied;
 }
 
 // ---------------------------------------------------------------------- utils
@@ -367,6 +405,59 @@ function category_map(): array
     return $map;
 }
 
+/**
+ * Subkategori = bar kategori kedua di bawah bar utama (mis. "Aplikasi"
+ * berisi Canva, Gemini, ...). Dikelola penuh dari panel admin.
+ */
+function subcategories_all(?string $categoryId = null, bool $onlyOpen = false): array
+{
+    $sql = 'SELECT * FROM subcategories';
+    $where = [];
+    $args = [];
+    if ($categoryId !== null && $categoryId !== '') {
+        $where[] = 'category_id = ?';
+        $args[] = $categoryId;
+    }
+    if ($onlyOpen) {
+        $where[] = 'is_open = 1';
+    }
+    if ($where) {
+        $sql .= ' WHERE ' . implode(' AND ', $where);
+    }
+    $sql .= ' ORDER BY sort, id';
+    $st = db()->prepare($sql);
+    $st->execute($args);
+    return $st->fetchAll();
+}
+
+function subcategory_map(): array
+{
+    static $map = null;
+    if ($map === null) {
+        $map = [];
+        foreach (subcategories_all() as $s) {
+            $map[$s['id']] = $s;
+        }
+    }
+    return $map;
+}
+
+/** Subkategori dikelompokkan per kategori induk: [category_id => rows]. */
+function subcategories_grouped(bool $onlyOpen = false): array
+{
+    $grouped = [];
+    foreach (subcategories_all(null, $onlyOpen) as $s) {
+        $grouped[$s['category_id']][] = $s;
+    }
+    return $grouped;
+}
+
+/** ID kategori/subkategori hanya huruf kecil, angka, tanda hubung. */
+function valid_slug(string $s): bool
+{
+    return (bool) preg_match('/^[a-z0-9][a-z0-9-]{0,39}$/', $s);
+}
+
 function products_all(): array
 {
     static $products = null;
@@ -413,6 +504,35 @@ function products_all(): array
     }
 
     return $products;
+}
+
+/**
+ * Saring katalog untuk halaman toko (fungsi murni agar mudah diuji).
+ * $openMap = [category_id => bool]; $cat/$sub/$q = filter aktif.
+ */
+function catalog_filter(array $products, array $openMap, string $cat = '', string $sub = '', string $q = ''): array
+{
+    $out = [];
+    foreach ($products as $p) {
+        // Kategori tutup tidak boleh bisa dibuka/dilihat sama sekali.
+        if (!($openMap[$p['category_id']] ?? false)) {
+            continue;
+        }
+        if ($cat !== '' && $p['category_id'] !== $cat) {
+            continue;
+        }
+        if ($sub !== '' && (string) ($p['subcategory_id'] ?? '') !== $sub) {
+            continue;
+        }
+        if ($q !== '') {
+            $hay = mb_strtolower($p['name'] . ' ' . $p['subtext'] . ' ' . $p['description'] . ' ' . $p['category_name']);
+            if (!str_contains($hay, mb_strtolower($q))) {
+                continue;
+            }
+        }
+        $out[] = $p;
+    }
+    return $out;
 }
 
 function product_by_id(int $id, bool $includeInactive = false): ?array

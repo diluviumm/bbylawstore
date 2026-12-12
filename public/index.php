@@ -112,6 +112,9 @@ try {
             case '/admin/kategori':
                 handle_admin_category();
                 break;
+            case '/admin/subkategori':
+                handle_admin_subcategory();
+                break;
             case '/admin/produk/simpan':
                 handle_admin_product_save();
                 break;
