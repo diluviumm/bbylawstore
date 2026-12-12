@@ -159,3 +159,39 @@ sudo -u www-data php /srv/bbylawstore/bin/passwd.php --gen
 | Halaman tampil tanpa gaya | `app.css` 404 → cek `root` Caddy menunjuk ke `/public`, dan file hasil build ikut ter-rsync |
 | Pesanan tidak muncul di admin | pastikan bukan kategori tutup; cek `select count(*) from orders;` |
 | "Sesi kedaluwarsa" saat checkout | sesi PHP tidak bisa menulis → cek izin `session.save_path` |
+
+---
+
+## 10. Staging (`bbylawstore-staging.naygars.site`)
+
+Staging = salinan produksi untuk menguji perubahan tanpa menyentuh toko asli.
+Dibuat 12 Des 2026 di dilu (`/srv/bbylawstore-staging`, PHP-FPM 8.5, Caddy
+`/etc/caddy/naygars-sites/bbylawstore-staging.caddy`, wildcard `*.naygars.site`
+sudah menutup DNS/tunnel).
+
+```bash
+# 1. kode
+rsync -a --delete --exclude '.git' --exclude 'node_modules' --exclude 'data' --exclude '.env.local' \
+  -e ssh --rsync-path="sudo rsync" ./ dilu:/srv/bbylawstore-staging/
+# 2. DB (salinan konsisten dari produksi) + izin
+ssh dilu 'sudo mkdir -p /srv/bbylawstore-staging/data && \
+  sudo sqlite3 /srv/bbylawstore/data/bbylaa.sqlite ".backup /srv/bbylawstore-staging/data/bbylaa.sqlite" && \
+  sudo chown -R www-data:www-data /srv/bbylawstore-staging/data'
+# 3. migrasi skema (AMAN: tidak menyeed ulang katalog, tidak menghapus apa pun)
+ssh dilu 'cd /srv/bbylawstore-staging && sudo -u www-data php bin/migrate.php'
+# 4. (opsional) seed subkategori awal dari katalog lama
+ssh dilu 'cd /srv/bbylawstore-staging && sudo -u www-data php bin/seed-subcategories.php'
+```
+
+Catatan penting:
+
+- `bin/install.php` **jangan** dijalankan pada salinan produksi: ia menyeed
+  ulang katalog dari `products.json` dan bisa menimpa suntingan admin. Untuk DB
+  yang sudah berisi data, gunakan `bin/migrate.php`.
+- Background yang di-upload lewat panel admin disimpan di
+  `public/assets/img/backgrounds/` (runtime, tidak ada di repo). Saat membuat
+  staging baru, salin juga folder itu dari produksi:
+  `sudo cp -a /srv/bbylawstore/public/assets/img/backgrounds/. /srv/bbylawstore-staging/public/assets/img/backgrounds/`
+- Blok Caddy staging menambahkan `X-Robots-Tag: noindex` agar tidak bersaing dengan produksi di mesin pencari.
+- `.env` staging berisi `BBY_ALLOWED_HOSTS=bbylawstore-staging.naygars.site` (canonical/OG tidak menunjuk ke produksi).
+- Password admin staging terpisah dari produksi (`bin/passwd.php --gen` dengan `BBY_DB` staging).
