@@ -17,7 +17,7 @@ $flashes = take_flashes();
 
 <main id="main" class="mx-auto w-full max-w-3xl flex-1 px-3.5 py-8 sm:px-6 sm:py-12">
 
-    <a href="/keranjang" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-pink-800 hover:text-pink-950 dark:text-pink-200">
+    <a href="/keranjang" class="mb-5 inline-flex items-center gap-2 text-sm font-bold accent hover:underline">
         <i data-lucide="arrow-left" class="h-4 w-4"></i> Kembali ke keranjang
     </a>
 
@@ -85,7 +85,7 @@ $flashes = take_flashes();
             <p class="ink-muted text-[11px] leading-relaxed">
                 Dengan menekan <strong class="ink">Buat Pesanan</strong>, nama, nomor WhatsApp, dan detail pesanan kamu diproses untuk menyelesaikan
                 transaksi ini sesuai
-                <a href="/privasi" target="_blank" rel="noopener" class="font-bold text-pink-700 underline hover:text-pink-900 dark:text-pink-300">Kebijakan Privasi</a>.
+                <a href="/privasi" target="_blank" rel="noopener" class="font-bold accent underline">Kebijakan Privasi</a>.
             </p>
 
             <button type="submit" class="btn-primary w-full py-3 text-sm">
@@ -122,7 +122,7 @@ $flashes = take_flashes();
             </ul>
             <div class="mt-3 flex items-center justify-between rounded-2xl bg-pink-50 px-4 py-3 dark:bg-pink-500/10">
                 <span class="ink-muted text-xs font-bold uppercase">Total</span>
-                <span class="text-lg font-black text-pink-700 dark:text-pink-300"><?= rupiah((int) $cart['total']) ?></span>
+                <span class="text-lg font-black accent"><?= rupiah((int) $cart['total']) ?></span>
             </div>
             <p class="ink-muted mt-3 text-[11px]">
                 <i data-lucide="shield-check" class="mr-1 inline h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"></i>

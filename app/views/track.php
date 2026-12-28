@@ -10,7 +10,7 @@ $statusLabels = ORDER_STATUSES;
 ?>
 <main id="main" class="mx-auto w-full max-w-2xl flex-1 px-3.5 py-8 sm:px-6 sm:py-12">
 
-    <a href="/" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-pink-800 hover:text-pink-950 dark:text-pink-200">
+    <a href="/" class="mb-5 inline-flex items-center gap-2 text-sm font-bold accent hover:underline">
         <i data-lucide="arrow-left" class="h-4 w-4"></i> Beranda
     </a>
 
@@ -82,7 +82,7 @@ $statusLabels = ORDER_STATUSES;
 
             <div class="flex items-center justify-between border-t border-[#f6dbe6] p-4 dark:border-[#3d2340] sm:px-5">
                 <span class="text-xs font-bold uppercase ink-muted">Total</span>
-                <span class="text-base font-black text-pink-700 dark:text-pink-300"><?= rupiah((int) $order['total']) ?></span>
+                <span class="text-base font-black accent"><?= rupiah((int) $order['total']) ?></span>
             </div>
         </div>
     <?php endif; ?>

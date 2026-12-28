@@ -40,10 +40,34 @@
         t.textContent = message;
         t.classList.remove('hidden');
         t.classList.toggle('bg-rose-600', !!isError);
+        t.classList.toggle('text-white', !!isError);
         clearTimeout(t._timer);
         t._timer = setTimeout(function () { t.classList.add('hidden'); }, 3200);
     }
     window.bbyToast = toast;
+
+    // ------------------------------------------------------------- tema 🌙/☀️
+    (function initTheme() {
+        var btn = document.querySelector('[data-theme-toggle]');
+        if (!btn) return;
+        var icon = btn.querySelector('[data-theme-icon]');
+
+        function paint() {
+            var dark = document.documentElement.dataset.theme === 'dark';
+            if (icon) icon.textContent = dark ? '☀️' : '🌙';
+            btn.setAttribute('aria-label', dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+            btn.setAttribute('title', dark ? 'Mode terang' : 'Mode gelap');
+        }
+
+        btn.addEventListener('click', function () {
+            var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.dataset.theme = next;
+            document.documentElement.classList.toggle('dark', next === 'dark');
+            try { localStorage.setItem('bbylaa_theme', next); } catch (e) {}
+            paint();
+        });
+        paint();
+    })();
 
     function post(url, data) {
         var body = new FormData();
@@ -101,28 +125,30 @@
         if (empty) empty.classList.toggle('hidden', cart.lines.length > 0);
 
         cart.lines.forEach(function (line) {
-            var li = el('li', 'flex items-center justify-between gap-3 rounded-2xl border border-[#f6dbe6] p-3 dark:border-[#3d2340]');
+            var li = el('li', 'flex items-center justify-between gap-3 rounded-2xl p-3');
+            li.style.border = '2px solid var(--line-soft)';
 
             var left = el('div', 'flex min-w-0 items-center gap-2.5');
-            var badge = el('span', 'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr text-[10px] font-black text-white ' + (line.grad || 'from-pink-500 to-rose-500'), line.icon || '');
+            var badge = el('span', 'tile w-9 h-9 shrink-0 grid place-items-center text-[10px] tile-' + (line.category_id || 'design'), line.icon || '');
             var mid = el('div', 'min-w-0');
-            mid.appendChild(el('p', 'truncate text-xs font-bold ink', line.name));
-            mid.appendChild(el('p', 'truncate text-[10px] font-semibold text-pink-700 dark:text-pink-300', line.variant_label));
-            mid.appendChild(el('p', 'mt-0.5 text-[11px] font-black ink', rupiah(line.subtotal)));
+            mid.appendChild(el('p', 'truncate text-xs font-bold', line.name));
+            mid.appendChild(el('p', 'accent truncate text-[10px] font-bold', line.variant_label));
+            mid.appendChild(el('p', 'mt-0.5 text-[11px] font-black', rupiah(line.subtotal)));
             left.appendChild(badge);
             left.appendChild(mid);
 
             var right = el('div', 'flex shrink-0 items-center gap-1.5');
-            var qtyWrap = el('div', 'flex items-center overflow-hidden rounded-xl border border-[#f0d3e0] dark:border-[#4a2b50]');
+            var qtyWrap = el('div', 'flex items-center overflow-hidden rounded-full');
+            qtyWrap.style.border = '2px solid var(--line-soft)';
 
-            var minus = el('button', 'px-2 py-1 text-pink-700 hover:bg-pink-50 dark:text-pink-300 dark:hover:bg-pink-500/10', '−');
+            var minus = el('button', 'px-2 py-1 accent font-bold', '−');
             minus.type = 'button';
             minus.setAttribute('aria-label', 'Kurangi jumlah ' + line.name);
             minus.addEventListener('click', function () { stepLine(line.variant_id, -1); });
 
-            var qty = el('span', 'min-w-[24px] px-1 text-center text-xs font-bold ink', String(line.qty));
+            var qty = el('span', 'min-w-[24px] px-1 text-center text-xs font-bold', String(line.qty));
 
-            var plus = el('button', 'px-2 py-1 text-pink-700 hover:bg-pink-50 dark:text-pink-300 dark:hover:bg-pink-500/10', '+');
+            var plus = el('button', 'px-2 py-1 accent font-bold', '+');
             plus.type = 'button';
             plus.setAttribute('aria-label', 'Tambah jumlah ' + line.name);
             plus.addEventListener('click', function () { stepLine(line.variant_id, 1); });
@@ -131,14 +157,14 @@
             qtyWrap.appendChild(qty);
             qtyWrap.appendChild(plus);
 
-            var edit = el('button', 'p-1.5 text-pink-700 hover:text-pink-900 dark:text-pink-300 dark:hover:text-pink-100');
+            var edit = el('button', 'btn btn-icon !w-8 !h-8 !min-h-0');
             edit.type = 'button';
             edit.setAttribute('aria-label', 'Edit data ' + line.name);
             edit.appendChild(icon('pencil', 'h-3.5 w-3.5'));
             edit.addEventListener('click', function () { openLineForm(line); });
             right.appendChild(edit);
 
-            var del = el('button', 'p-1.5 text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300');
+            var del = el('button', 'btn btn-icon !w-8 !h-8 !min-h-0 accent');
             del.type = 'button';
             del.setAttribute('aria-label', 'Hapus ' + line.name + ' dari keranjang');
             del.appendChild(icon('trash-2', 'h-3.5 w-3.5'));
@@ -402,7 +428,7 @@
         var m = productModal();
         if (!m) { window.location.href = '/produk?id=' + encodeURIComponent(id); return; }
         var body = m.querySelector('[data-pd-body]');
-        if (body) body.innerHTML = '<p class="text-xs text-pink-200/70">Memuat detail…</p>';
+        if (body) body.innerHTML = '<p class="muted text-xs">Memuat detail…</p>';
         m.classList.remove('hidden');
         m.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
@@ -451,7 +477,7 @@
                 }
                 refreshIcons();
             })
-            .catch(function () { if (body) body.innerHTML = '<p class="text-sm text-rose-200">Gagal memuat detail.</p>'; });
+            .catch(function () { if (body) body.innerHTML = '<p class="accent text-sm font-bold">Gagal memuat detail.</p>'; });
     }
 
     function closeProductModal() {
@@ -579,7 +605,7 @@
             });
         });
 
-        document.querySelectorAll('[data-product-card] h3 a').forEach(function (a) {
+        document.querySelectorAll('[data-product-card] h3 a, [data-product-card] h2 a').forEach(function (a) {
             a.addEventListener('click', function (ev) {
                 ev.preventDefault();
                 var card = a.closest('[data-product-card]');

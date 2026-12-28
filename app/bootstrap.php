@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.5.0';
+const BBY_VERSION = '2.6.0';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -262,12 +262,11 @@ function background_url(): string
     return '/assets/img/backgrounds/' . rawurlencode($file);
 }
 
-/** Nilai CSS background-image: overlay gelap di atas gambar aktif. */
+/** Nilai CSS background-image: veil mengikuti tema di atas gambar aktif. */
 function background_css(): string
 {
     $path = background_url();
-    return 'radial-gradient(circle at 50% 0%, rgba(236,72,153,0.18), transparent 55%),'
-        . 'linear-gradient(rgba(10,5,14,0.84), rgba(10,5,14,0.90)), url(\'' . $path . '\')';
+    return 'linear-gradient(var(--bg-veil), var(--bg-veil)), url(\'' . $path . '\')';
 }
 
 // ------------------------------------------------------------------- security

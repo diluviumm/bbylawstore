@@ -224,8 +224,8 @@ function render_order_result(): void
 
 function theme_from_request(): string
 {
-    // Tema gelap permanen: tidak ada lagi tema terang di situs ini.
-    return 'dark';
+    // Tema default terang (pastel owner); tema gelap lewat tombol 🌙 di klien.
+    return 'light';
 }
 
 // -------------------------------------------------------------------- admin

@@ -84,9 +84,9 @@ foreach (['baru', 'diproses', 'selesai', 'batal'] as $s) {
 t('status asing ditolak', !isset(ORDER_STATUSES['hapus']));
 
 echo "\n[tema & background]\n";
-t('tema selalu gelap', theme_from_request() === 'dark');
+t('tema default terang', theme_from_request() === 'light');
 $css = background_css();
-t('background memakai overlay gelap', str_contains($css, 'linear-gradient(rgba(10,5,14,0.84)'));
+t('background memakai veil tema', str_contains($css, 'linear-gradient(var(--bg-veil), var(--bg-veil))'));
 t('background memakai file lokal', str_contains($css, '/assets/img/backgrounds/'));
 t('nama file latar aman', background_css() === $css);
 

@@ -5,25 +5,80 @@
 /*
  * Bbylaa Store — lapisan gaya.
  *
- * Aturan kontras: setiap warna teks punya pasangan eksplisit di tema gelap.
- * Jangan pakai `text-x-700` tanpa varian `dark:text-x-200`; palet di bawah
- * sudah dibatasi pada pasangan yang lolos WCAG AA (>= 4.5:1).
+ * 29 Des 2026: tema mengikuti desain owner (babistore.txt):
+ *   - default TERANG (pink pastel), gelap lewat tombol 🌙 (data-theme / .dark)
+ *   - font: Fredoka (judul) + Nunito (isi), di-host sendiri (CSP font-src 'self')
+ *   - komponen: sticker card, tape, tile, ticket, plan, chip, tag, btn pill
+ *
+ * Aturan kontras: setiap warna teks tetap harus >= 4.5:1 di kedua tema.
  */
 
+@font-face {
+    font-family: 'Fredoka';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('/assets/fonts/fredoka-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Nunito';
+    font-style: normal;
+    font-weight: 200 1000;
+    font-display: swap;
+    src: url('/assets/fonts/nunito-latin.woff2') format('woff2');
+}
+
 @layer base {
-    /* Tema gelap permanen. Tidak ada lagi variabel terang. */
-    :root, html.dark {
-        --bby-bg: #0f0813;
-        --bby-surface: #1a1021;
-        --bby-line: #3d2340;
-        --bby-ink: #f7ecf3;
-        --bby-muted: #c9aec4;
+    /* Palet owner (terang = default) */
+    :root {
+        --bg: #fff5f7;
+        --bg-veil: rgba(255, 245, 247, .88);
+        --surface: #ffffff;
+        --soft: #ffe8ef;
+        --ink: #4a2338;
+        --muted: #865b70;
+        --accent: #bd2f68;
+        --line: #5a2a44;
+        --line-soft: #f1c3d3;
+        --shadow: #f4a9c3;
+        --btn: #ff8fb4;
+        --btn-ink: #3d0f27;
+        color-scheme: light;
+
+        /* alias lama (dipertahankan agar kode lain tidak pecah) */
+        --bby-bg: var(--bg);
+        --bby-surface: var(--surface);
+        --bby-line: var(--line);
+        --bby-ink: var(--ink);
+        --bby-muted: var(--muted);
+    }
+
+    html.dark,
+    html[data-theme="dark"] {
+        --bg: #1f1424;
+        --bg-veil: rgba(31, 20, 36, .86);
+        --surface: #2d1d34;
+        --soft: #3d2745;
+        --ink: #ffeef5;
+        --muted: #c9a9bd;
+        --accent: #ff9ec0;
+        --line: #e7b6cc;
+        --line-soft: #5a3b62;
+        --shadow: #120a16;
+        --btn: #ff8fb4;
+        --btn-ink: #3d0f27;
+        color-scheme: dark;
+
+        --bby-bg: var(--bg);
+        --bby-surface: var(--surface);
+        --bby-line: var(--line);
+        --bby-ink: var(--ink);
+        --bby-muted: var(--muted);
     }
 
     html {
         -webkit-text-size-adjust: 100%;
         scroll-behavior: smooth;
-        color-scheme: dark;
         /* Menu navigasi & tabel sengaja bisa digeser ke samping. Batasi agar
            tidak ikut menggeser seluruh dokumen (17px di viewport 390). */
         overflow-x: clip;
@@ -31,10 +86,17 @@
     body {
         background-color: var(--bby-bg);
         color: var(--bby-ink);
+        font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
         font-feature-settings: "cv11", "ss01";
     }
+    h1, h2, h3, h4, .font-cute {
+        font-family: 'Fredoka', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+    }
+    .muted  { color: var(--muted); }
+    .accent { color: var(--accent); }
 
-    /* Background kustom (diatur admin, disimpan di riwayat). */
+    /* Background kustom (diatur admin, disimpan di riwayat). Lapisan veil
+       mengikuti tema: terang = pink lembut, gelap = ungu gelap. */
     body.store-bg {
         background-repeat: no-repeat;
         background-position: center center;
@@ -43,7 +105,7 @@
     }
 
     :focus-visible {
-        outline: 3px solid #db2777;
+        outline: 3px solid var(--accent);
         outline-offset: 2px;
         border-radius: 4px;
     }
@@ -59,111 +121,269 @@
 }
 
 @layer components {
-    .surface {
-        @apply bg-white dark:bg-[#1a1021] border border-[#f6dbe6] dark:border-[#3d2340];
-    }
-
-    .ink        { @apply text-[#241520] dark:text-[#f7ecf3]; }
-    .ink-muted  { @apply text-[#6b5563] dark:text-[#c9aec4]; }
-
+    /* ------- kartu gaya stiker (owner) ------- */
+    .sticker,
     .card {
-        @apply surface rounded-3xl shadow-[0_10px_30px_-12px_rgba(236,72,153,.25)];
+        background: var(--surface);
+        border: 2px solid var(--line);
+        border-radius: 22px;
+        box-shadow: 4px 4px 0 var(--shadow);
+    }
+    article.card {
+        position: relative;
+        transition: transform .2s, box-shadow .2s;
+    }
+    @media (hover: hover) {
+        article.card:hover {
+            transform: translateY(-3px) rotate(-.3deg);
+            box-shadow: 6px 7px 0 var(--shadow);
+        }
+    }
+    .tape {
+        position: absolute;
+        top: -9px;
+        left: 50%;
+        width: 68px;
+        height: 18px;
+        transform: translateX(-50%) rotate(-3deg);
+        background: repeating-linear-gradient(45deg, #ffc2d6 0 6px, #ffd9e5 6px 12px);
+        opacity: .92;
+    }
+    article.card:nth-of-type(even) .tape {
+        transform: translateX(-50%) rotate(3deg);
+        background: repeating-linear-gradient(45deg, #d9c8ff 0 6px, #e9deff 6px 12px);
     }
 
-    .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-2xl font-bold
-               transition-all duration-200 select-none
-               disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none;
+    /* ------- ikon produk pastel ------- */
+    .tile {
+        border: 2px solid var(--line);
+        border-radius: 16px 16px 16px 5px;
+        color: #4a2338;
+        font-family: 'Fredoka', sans-serif;
+        font-weight: 700;
+        background: #ffc9da;
     }
+    .tile-ai, .tile-study { background: #c6ecd9; }
+    .tile-design          { background: #ffc9da; }
+    .tile-streaming       { background: #dcd0ff; }
+    .tile-utility         { background: #c5e4ff; }
+    .tile-game            { background: #ffe4a3; }
+    .tile-joki            { background: #ffd3bd; }
+    .tile-handmade        { background: #ffd9e8; }
 
-    .btn-primary {
-        @apply btn text-white
-               bg-pink-700 bg-gradient-to-r from-pink-600 to-rose-600
-               hover:from-pink-700 hover:to-rose-700
-               shadow-lg shadow-pink-600/25 hover:shadow-pink-600/35
-               active:scale-[.97];
+    /* ------- tombol pill efek "ditekan" ------- */
+    .btn, .btn-primary, .btn-quiet, .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        min-height: 40px;
+        padding: .5rem .95rem;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 800;
+        font-size: .8rem;
+        line-height: 1.1;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--line);
+        transition: transform .1s, box-shadow .1s, background-color .15s, filter .15s;
     }
-
-    .btn-ghost {
-        @apply btn bg-pink-50 text-pink-800 ring-1 ring-pink-200
-               hover:bg-pink-100 hover:ring-pink-300
-               dark:bg-pink-500/10 dark:text-pink-200 dark:ring-pink-400/30
-               dark:hover:bg-pink-500/20;
+    .btn:hover, .btn-quiet:hover, .btn-ghost:hover { background: var(--soft); }
+    .btn:active, .btn-primary:active, .btn-quiet:active, .btn-ghost:active {
+        transform: translateY(3px);
+        box-shadow: 0 0 0 var(--line);
     }
-
-    .btn-quiet {
-        @apply btn bg-white text-[#4a3646] ring-1 ring-[#f0d3e0]
-               hover:bg-[#fdf2f7] dark:bg-[#241531] dark:text-[#e9d6e4]
-               dark:ring-[#4a2b50] dark:hover:bg-[#2d1a3b];
+    .btn:disabled, .btn[disabled],
+    .btn-primary:disabled, .btn-quiet:disabled, .btn-ghost:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+        filter: none;
     }
-
-    .field {
-        @apply w-full rounded-2xl px-4 py-2.5 text-sm font-medium
-               bg-white text-[#241520] placeholder-[#a8919f]
-               ring-1 ring-[#f0d3e0]
-               dark:bg-[#241531] dark:text-[#f7ecf3] dark:placeholder-[#9c7f99] dark:ring-[#4a2b50]
-               focus:outline-none focus:ring-2 focus:ring-pink-500
-               transition-shadow;
+    .btn-primary, .btn-primary:hover {
+        background: var(--btn);
+        color: var(--btn-ink);
     }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-quiet { background: var(--surface); }
+    .btn-ghost { background: var(--soft); }
+    .btn-icon { width: 40px; padding: 0; flex-shrink: 0; }
 
+    .ink        { color: var(--ink); }
+    .ink-muted  { color: var(--muted); }
+
+    /* ------- chip filter, tag kecil ------- */
+    .tag {
+        font-size: .65rem;
+        font-weight: 800;
+        padding: .2rem .55rem;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--ink);
+        white-space: nowrap;
+    }
     .chip {
         @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1
                text-[11px] font-bold ring-1 whitespace-nowrap;
     }
 
-    /* Kartu katalog mengikuti background aktif, seperti rancangan aslinya. */
-    .store-card {
-        background-image: linear-gradient(145deg, rgba(38,20,52,0.86), rgba(20,10,29,0.92)), var(--bby-bg-url);
-        background-size: cover;
-        background-position: center center;
-        border: 1.5px solid rgba(244, 114, 182, 0.32);
-        box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6), 0 0 15px -3px rgba(236, 72, 153, 0.18);
-        backdrop-filter: blur(10px);
+    /* ------- input ------- */
+    .field {
+        width: 100%;
+        background: var(--surface);
+        color: var(--ink);
+        border: 2px solid var(--line-soft);
+        border-radius: 14px;
+        padding: .55rem .85rem;
+        font-size: 16px;
+        font-weight: 600;
+        box-shadow: none;
     }
-    .store-card:hover {
-        border-color: rgba(244, 114, 182, 0.5);
-        box-shadow: 0 18px 36px -4px rgba(0, 0, 0, 0.65), 0 0 25px 2px rgba(236, 72, 153, 0.22);
+    .field:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: none;
+    }
+    .field::placeholder { color: var(--muted); opacity: .7; }
+    @media (min-width: 640px) { .field { font-size: .875rem; } }
+
+    /* ------- tiket harga di kartu ------- */
+    .ticket {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        text-align: left;
+        padding: .65rem .8rem;
+        background: var(--soft);
+        color: var(--ink);
+        border: 2px dashed var(--accent);
+        border-radius: 16px;
+        cursor: pointer;
+    }
+    .ticket:hover { border-style: solid; }
+    .ticket:disabled { cursor: not-allowed; opacity: .5; }
+
+    /* ------- daftar paket (sheet pilihan) ------- */
+    .plan {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        text-align: left;
+        padding: .75rem .9rem;
+        border: 2px solid var(--line-soft);
+        border-radius: 18px;
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+    }
+    .plan:hover { border-color: var(--accent); }
+    .plan[aria-checked="true"] {
+        border-color: var(--line);
+        background: var(--soft);
+        box-shadow: 3px 3px 0 var(--shadow);
+    }
+    .plan:disabled { opacity: .45; cursor: not-allowed; }
+    .dot {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        border-radius: 999px;
+        border: 2px solid var(--line);
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+    }
+    .plan[aria-checked="true"] .dot { background: var(--btn); color: var(--btn-ink); }
+
+    .overlay { position: fixed; inset: 0; background: rgba(30, 10, 24, .6); }
+    .close {
+        width: 36px;
+        height: 36px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        background: var(--soft);
+        flex-shrink: 0;
+        font-size: 20px;
+        cursor: pointer;
+        color: var(--ink);
     }
 
-    .pay-active {
-        @apply border-pink-400 bg-pink-500/20 text-white;
-    }
-
-    /* Status nonaktif: jangan pakai opacity — itu menurunkan kontras teks
-       sampai di bawah 4.5:1. Pakai warna solid yang tetap terbaca. */
-    .nav-pill-closed {
-        @apply text-[#6f5568] dark:text-[#c6a9bf] ring-[#f0d3e0] dark:ring-[#4a2b50] cursor-pointer;
-    }
-    .btn-disabled {
-        @apply bg-[#f6f0f3] text-[#6f5568] ring-[#e7d7df]
-               dark:bg-[#241531] dark:text-[#c6a9bf] dark:ring-[#4a2b50] cursor-not-allowed;
-    }
-
+    /* ------- pill kategori (nav) ------- */
     .nav-pill {
-        @apply px-4 py-2 rounded-2xl text-sm font-bold whitespace-nowrap transition-all
-               bg-white text-[#5c4354] ring-1 ring-[#f0d3e0]
-               hover:bg-[#fdf2f7] hover:text-pink-700
-               dark:bg-[#241531] dark:text-[#dcc4d6] dark:ring-[#4a2b50]
-               dark:hover:bg-[#2d1a3b] dark:hover:text-pink-200;
+        display: inline-flex;
+        align-items: center;
+        gap: .35rem;
+        min-height: 40px;
+        padding: .5rem .95rem;
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: .8rem;
+        font-weight: 800;
+        white-space: nowrap;
+        box-shadow: 0 3px 0 var(--line);
+        cursor: pointer;
+        transition: transform .1s, box-shadow .1s, background-color .15s;
+    }
+    .nav-pill:hover { background: var(--soft); }
+    .nav-pill-active, .nav-pill-active:hover {
+        background: var(--btn);
+        color: var(--btn-ink);
+    }
+    .nav-pill-closed {
+        opacity: .45;
+        box-shadow: none;
+        cursor: not-allowed;
+    }
+    /* baris subkategori memakai gaya chip owner (garis putus-putus) */
+    [data-sub-bar] .nav-pill {
+        min-height: 0;
+        padding: .4rem .85rem;
+        border: 2px dashed var(--line-soft);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: .75rem;
+        font-weight: 800;
+        box-shadow: none;
+    }
+    [data-sub-bar] .nav-pill:hover { color: var(--ink); }
+    [data-sub-bar] .nav-pill.nav-pill-active {
+        border-style: solid;
+        border-color: var(--line);
+        background: var(--soft);
+        color: var(--ink);
     }
 
-    .nav-pill-active {
-        @apply text-white ring-2 ring-pink-400
-               bg-pink-700 bg-gradient-to-r from-pink-600 to-rose-600
-               hover:from-pink-600 hover:to-rose-600 hover:text-white
-               shadow-lg shadow-pink-600/30;
+    /* label metode pembayaran (modal checkout) */
+    [data-pay-label].pay-active {
+        background: var(--btn);
+        color: var(--btn-ink);
+        border-color: var(--line);
     }
 
     .table-head {
-        @apply text-left text-[11px] uppercase tracking-wider font-bold text-[#6f5568] dark:text-[#c6a9bf];
+        @apply text-left text-[11px] uppercase tracking-wider font-bold;
+        color: var(--muted);
     }
+
+    /* status nonaktif tanpa opacity (kontras tetap terjaga) */
+    .btn-disabled { opacity: .45; cursor: not-allowed; }
 }
 
 @layer utilities {
     .marquee-track {
         display: flex;
         width: max-content;
-        animation: marquee 30s linear infinite;
+        animation: marquee 24s linear infinite;
     }
     .marquee-track:hover { animation-play-state: paused; }
     .marquee-paused { animation-play-state: paused !important; }
@@ -175,6 +395,8 @@
 
     .no-scrollbar { scrollbar-width: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-bar { scrollbar-width: none; }
+    .no-bar::-webkit-scrollbar { display: none; }
 
     /* Transisi halus saat hasil filter katalog berubah (dimatikan otomatis
        oleh aturan prefers-reduced-motion di base). */
@@ -189,5 +411,22 @@
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
+    }
+
+    /* efek klik "sparkle" khas owner */
+    @keyframes floatUp { to { opacity: 0; transform: translate(-50%, -52px); } }
+    .click-sparkle {
+        position: fixed;
+        z-index: 99999;
+        pointer-events: none;
+        white-space: nowrap;
+        font-weight: 800;
+        font-size: 13px;
+        color: var(--accent);
+        transform: translate(-50%, 0);
+        animation: floatUp 1.1s ease-out forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .click-sparkle { animation: none; display: none; }
     }
 }

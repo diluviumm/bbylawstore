@@ -49,7 +49,7 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
 
             <div class="mt-3 flex items-center justify-between rounded-2xl bg-pink-50 px-4 py-3 dark:bg-pink-500/10">
                 <span class="text-xs font-bold uppercase ink-muted">Total</span>
-                <span class="text-lg font-black text-pink-700 dark:text-pink-300"><?= rupiah((int) $order['total']) ?></span>
+                <span class="text-lg font-black accent"><?= rupiah((int) $order['total']) ?></span>
             </div>
 
             <dl class="ink-muted mt-4 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">

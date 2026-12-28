@@ -10,7 +10,7 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
 
 
 <main id="main" class="mx-auto w-full max-w-3xl flex-1 px-3.5 py-8 sm:px-6 sm:py-12">
-    <a href="/" class="mb-5 inline-flex items-center gap-2 text-sm font-bold text-pink-800 hover:text-pink-950 dark:text-pink-200">
+    <a href="/" class="mb-5 inline-flex items-center gap-2 text-sm font-bold accent hover:underline">
         <i data-lucide="arrow-left" class="h-4 w-4"></i> Lanjut belanja
     </a>
 
@@ -35,7 +35,7 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
                             </span>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-bold ink"><?= e($l['name']) ?></p>
-                                <p class="truncate text-[11px] font-semibold text-pink-700 dark:text-pink-300"><?= e($l['variant_label']) ?></p>
+                                <p class="truncate text-[11px] font-semibold accent"><?= e($l['variant_label']) ?></p>
                             </div>
                         </div>
                         <div class="shrink-0 text-right">
@@ -48,7 +48,7 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
             <div class="flex items-center justify-between gap-3 border-t border-[#f6dbe6] p-4 dark:border-[#3d2340]">
                 <div>
                     <span class="ink-muted block text-[10px] font-bold uppercase">Total</span>
-                    <span class="text-lg font-black text-pink-700 dark:text-pink-300"><?= rupiah((int) $cart['total']) ?></span>
+                    <span class="text-lg font-black accent"><?= rupiah((int) $cart['total']) ?></span>
                 </div>
                 <a href="/checkout" class="btn-primary px-4 py-2.5 text-sm">
                     <i data-lucide="send" class="h-4 w-4"></i> Lanjut checkout
@@ -57,7 +57,7 @@ $adminWa = setting('admin_whatsapp', '6282318613826');
         </div>
         <p class="ink-muted mt-3 text-xs">
             Butuh bantuan? <a href="https://wa.me/<?= e($adminWa) ?>" target="_blank" rel="noopener noreferrer"
-                              class="font-bold text-pink-700 underline dark:text-pink-300">Chat admin</a>.
+                              class="font-bold accent underline">Chat admin</a>.
         </p>
     <?php endif; ?>
 </main>
