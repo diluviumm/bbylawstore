@@ -170,9 +170,12 @@ Dibuat 12 Des 2026 di dilu (`/srv/bbylawstore-staging`, PHP-FPM 8.5, Caddy
 sudah menutup DNS/tunnel).
 
 ```bash
-# 1. kode
-rsync -a --delete --exclude '.git' --exclude 'node_modules' --exclude 'data' --exclude '.env.local' \
+# 1. kode (WAJIB sertakan exclude runtime: backgrounds, banners, .env)
+rsync -a --delete --exclude '.git' --exclude 'node_modules' --exclude 'data' --exclude '.env' --exclude '.env.local' \
+  --exclude 'public/assets/img/backgrounds/*' --exclude 'public/assets/img/banners/banner-*' \
   -e ssh --rsync-path="sudo rsync" ./ dilu:/srv/bbylawstore-staging/
+# 1b. pastikan folder unggahan runtime bisa ditulis PHP-FPM (www-data), sekali per setup
+ssh dilu 'sudo chown www-data:www-data /srv/bbylawstore-staging/public/assets/img/backgrounds /srv/bbylawstore-staging/public/assets/img/banners'
 # 2. DB (salinan konsisten dari produksi) + izin
 ssh dilu 'sudo mkdir -p /srv/bbylawstore-staging/data && \
   sudo sqlite3 /srv/bbylawstore/data/bbylaa.sqlite ".backup /srv/bbylawstore-staging/data/bbylaa.sqlite" && \
