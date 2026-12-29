@@ -197,4 +197,6 @@ Catatan penting:
 - Password admin staging terpisah dari produksi (`bin/passwd.php --gen` dengan `BBY_DB` staging).
 - **Wajib setelah rsync ke dilu: `sudo systemctl reload php8.5-fpm`** - opcache FPM disetel `validate_timestamps = 0` (`/etc/php/8.5/fpm/conf.d/99-loker-tuning.ini`), jadi kode baru tidak akan dimuat tanpa reload.
 - **Naikkan `BBY_VERSION` di setiap deploy yang mengubah aset** - Cloudflare menyajikan `admin.js`/`app.css` lama untuk URL `?v=` yang sama (immutable cache).
-- Jangan jalankan `rsync --delete` tanpa `--exclude 'public/assets/img/backgrounds/bg-*'` dan `--exclude '.env'` di staging - file runtime (background hasil upload) dan .env staging akan terhapus.
+- Jangan jalankan `rsync --delete` tanpa `--exclude 'public/assets/img/backgrounds/bg-*'`, `--exclude 'public/assets/img/banners/banner-*'` dan `--exclude '.env'` di staging - file runtime (background + banner hasil upload) dan .env staging akan terhapus.
+- Folder unggahan runtime (backgrounds, banners) harus dimiliki `www-data:www-data` di server — bila tidak, unggah admin gagal dengan "Gagal menyimpan gambar".
+- Banner beranda dapat diganti admin di `/admin/banner` (setting `home_banner`, file di `public/assets/img/banners/`); kosong = banner bawaan `banner-1200.jpg`.
