@@ -1,6 +1,9 @@
 <?php
 /**
  * Layout admin — sidebar ringkas + konten.
+ * Tema mengikuti pilihan pengguna (localStorage 'bbylaa_theme',
+ * sama seperti storefront) — tombol 🌙/☀️ di header admin.
+ * Boot script di <head> memasang tema sebelum halaman tampil.
  */
 declare(strict_types=1);
 
@@ -30,13 +33,26 @@ foreach (categories_all() as $c) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> — Admin Bbylaa Store</title>
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#0f0813">
+    <meta name="theme-color" content="#140b1a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#fdf6f9" media="(prefers-color-scheme: light)">
+    <script>
+        // Pasang tema sebelum halaman tampil supaya tidak berkedip.
+        // Kunci sama dengan storefront ('bbylaa_theme') — pilihan di satu
+        // tempat berlaku di semua halaman toko & admin.
+        (function () {
+            var t;
+            try { t = localStorage.getItem('bbylaa_theme'); } catch (e) {}
+            if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = t;
+            document.documentElement.classList.toggle('dark', t === 'dark');
+        })();
+    </script>
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
     <link rel="icon" type="image/jpeg" href="/assets/img/logo-192.jpg">
     <link rel="stylesheet" href="/assets/css/app.css?v=<?= BBY_VERSION ?>">
@@ -110,6 +126,10 @@ foreach (categories_all() as $c) {
         <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#f6dbe6] dark:border-[#3d2340] bg-[#fdf6f9]/90 dark:bg-[#140b1a]/90 px-4 py-3 backdrop-blur">
             <h1 class="text-base font-black text-[#241520] dark:text-[#f7ecf3] sm:text-lg"><?= e($title) ?></h1>
             <div class="flex items-center gap-2">
+                <button type="button" class="inline-flex items-center justify-center rounded-full bg-white dark:bg-[#1a1021] w-9 h-9 text-[#5c4354] dark:text-[#dcc4d6] ring-1 ring-[#f0d3e0] dark:ring-[#4a2b50] hover:bg-pink-50 dark:hover:bg-pink-500/10"
+                        data-theme-toggle aria-label="Ganti tema" title="Ganti tema">
+                    <span data-theme-icon aria-hidden="true" class="text-base leading-none">🌙</span>
+                </button>
                 <a href="/" target="_blank" rel="noopener"
                    class="hidden items-center gap-1.5 rounded-full bg-white dark:bg-[#1a1021] px-3 py-1.5 text-[11px] font-bold text-[#5c4354] dark:text-[#dcc4d6] ring-1 ring-[#f0d3e0] dark:ring-[#4a2b50] hover:bg-pink-50 dark:hover:bg-pink-500/10 sm:inline-flex">
                     <i data-lucide="external-link" class="h-3.5 w-3.5"></i> Lihat toko

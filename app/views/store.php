@@ -130,7 +130,7 @@ foreach ($cats as $c) {
     </div>
     <?php endif; ?>
 
-    <section class="mb-5 space-y-2.5 sm:mb-7 sm:space-y-3" aria-label="Filter kategori">
+    <section class="mb-5 space-y-2.5 sm:mb-7 sm:space-y-3 scroll-mt-32" aria-label="Filter kategori">
         <?php /* Dua baris navigasi seperti file owner (gambar owner):
              baris atas = 4 kategori utama sebagai filter grup
              (👑 APK Premium = gabungan kategori APK, 🎮 Top Up Game,

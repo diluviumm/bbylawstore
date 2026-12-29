@@ -382,6 +382,26 @@
         box-shadow: 0 3px 0 var(--line);
     }
 
+    /* HP: pill kategori ringkas & satu baris geser (seperti gambar owner).
+       Baris 8-kategori lama di HP ikut pola ini — tidak lagi wrap
+       dua-baris yang bertumpuk di bawah header sticky. */
+    @media (max-width: 639px) {
+        .nav-pill {
+            min-height: 34px;
+            padding: .35rem .75rem;
+            font-size: .75rem;
+            border-width: 1.5px;
+            box-shadow: 0 2px 0 var(--line);
+        }
+        .nav-pill-sm {
+            min-height: 30px;
+            padding: .3rem .65rem;
+            font-size: .7rem;
+            box-shadow: none;
+        }
+        .nav-pill-sm.nav-pill-active { box-shadow: 0 2px 0 var(--line); }
+    }
+
     /* label metode pembayaran (modal checkout) */
     [data-pay-label].pay-active {
         background: var(--btn);
