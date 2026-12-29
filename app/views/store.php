@@ -249,7 +249,7 @@ foreach ($cats as $c) {
     </section>
 
     <?php if ($activeCat === 'joki'): ?>
-    <div class="sticker p-4 mb-6 mt-1">
+    <div class="sticker p-4 mb-6 mt-1" data-joki-note>
         <h4 class="font-semibold mb-1">📌 Ketentuan Joki Tugas</h4>
         <p class="muted text-sm leading-relaxed">Biaya pengerjaan tugas <strong>fleksibel menyesuaikan tingkat kesulitan materi, jumlah halaman/slide, serta batas waktu (deadline)</strong>. Silakan klik tombol <strong>Konsultasi &amp; Order via WA</strong> pada layanan yang kamu butuhkan untuk kesepakatan harga bersama admin.</p>
     </div>
@@ -449,6 +449,13 @@ foreach ($cats as $c) {
 <?php endif; ?>
 
 <?php require BBY_APP . '/views/partials/cart-drawer.php'; ?>
+
+<template id="joki-note-template">
+    <div class="sticker p-4 mb-6 mt-1">
+        <h4 class="font-semibold mb-1">📌 Ketentuan Joki Tugas</h4>
+        <p class="muted text-sm leading-relaxed">Biaya pengerjaan tugas <strong>fleksibel menyesuaikan tingkat kesulitan materi, jumlah halaman/slide, serta batas waktu (deadline)</strong>. Silakan klik tombol <strong>Konsultasi &amp; Order via WA</strong> pada layanan yang kamu butuhkan untuk kesepakatan harga bersama admin.</p>
+    </div>
+</template>
 
 <?php
 // Sheet pemilih paket: satu panel per produk yang bisa dibeli (punya varian tersedia).

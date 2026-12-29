@@ -954,6 +954,23 @@
                 });
                 var bar = document.querySelector('[data-apk-bar]');
                 if (bar) bar.classList.toggle('hidden', !isApkCat(state.cat));
+                // Kotak Ketentuan Joki Tugas menyusul kategori aktif
+                // (di server hanya dirender saat kategori joki; di jalur
+                // JS kita tampilkan blok klon yang sama dari DOM sendiri).
+                var jnote = document.querySelector('[data-joki-note]');
+                if (!jnote) {
+                    var tmpl = document.getElementById('joki-note-template');
+                    if (tmpl) {
+                        jnote = tmpl.content.firstElementChild.cloneNode(true);
+                        jnote.setAttribute('data-joki-note', '');
+                        var groups = document.querySelector('[data-nav-groups]');
+                        var section = groups ? groups.closest('section') : null;
+                        if (section && section.parentNode) {
+                            section.parentNode.insertBefore(jnote, section.nextSibling);
+                        }
+                    }
+                }
+                if (jnote) jnote.classList.toggle('hidden', state.cat !== 'joki');
             }
             document.querySelectorAll('[data-nav-group]').forEach(function (a) {
                 a.addEventListener('click', function (ev) {
