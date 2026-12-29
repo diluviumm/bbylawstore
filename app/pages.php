@@ -257,6 +257,7 @@ function render_admin_backgrounds(): void
         'nav'   => 'background',
         'admin' => $admin,
         'bgs'   => backgrounds_all(),
+        'plain' => background_is_plain(),
         'theme' => 'dark',
     ]);
 }

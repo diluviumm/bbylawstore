@@ -141,6 +141,9 @@ try {
             case '/admin/background/aktif':
                 handle_admin_background_activate();
                 break;
+            case '/admin/background/plain':
+                handle_admin_background_plain();
+                break;
             case '/admin/background/hapus':
                 handle_admin_background_delete();
                 break;

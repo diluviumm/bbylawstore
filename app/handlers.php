@@ -1182,8 +1182,18 @@ function handle_admin_background_activate(): never
     }
     db()->exec('UPDATE backgrounds SET is_active = 0');
     db()->prepare('UPDATE backgrounds SET is_active = 1 WHERE id = ?')->execute([$id]);
+    setting_set('bg_plain', '0');
     audit('background.activate', (string) $row['original_name'], $admin['username']);
     flash('ok', 'Background aktif diperbarui.');
+    redirect('/admin/background');
+}
+
+function handle_admin_background_plain(): never
+{
+    $admin = require_admin();
+    setting_set('bg_plain', '1');
+    audit('background.plain', 'background polos', $admin['username']);
+    flash('ok', 'Background polos dipakai — tanpa gambar.');
     redirect('/admin/background');
 }
 

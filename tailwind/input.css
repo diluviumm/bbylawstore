@@ -363,6 +363,25 @@
         color: var(--ink);
     }
 
+    /* baris navigasi owner: kategori utama (solid) + chip APK (lebih kecil) */
+    .nav-pill-sm {
+        min-height: 34px;
+        padding: .35rem .8rem;
+        font-size: .75rem;
+        border-style: dashed;
+        border-color: var(--line-soft);
+        background: var(--surface);
+        box-shadow: none;
+    }
+    .nav-pill-sm:hover { background: var(--soft); }
+    .nav-pill-sm.nav-pill-active {
+        border-style: solid;
+        border-color: var(--line);
+        background: var(--btn);
+        color: var(--btn-ink);
+        box-shadow: 0 3px 0 var(--line);
+    }
+
     /* label metode pembayaran (modal checkout) */
     [data-pay-label].pay-active {
         background: var(--btn);

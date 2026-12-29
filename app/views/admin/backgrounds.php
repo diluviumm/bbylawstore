@@ -37,6 +37,20 @@ declare(strict_types=1);
             jadi bisa dipakai lagi kapan saja tanpa mencari ulang.
         </p>
 
+        <div class="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-[#f6dbe6] p-3 dark:border-[#3d2340] <?= ($plain ?? false) ? 'ring-2 ring-pink-500' : '' ?>">
+            <p class="text-[11px] ink-muted flex-1 min-w-[180px]">
+                <strong class="ink">Background polos</strong> — tanpa gambar kustom,
+                hanya warna polos mengikuti tema terang/gelap.
+                <?php if ($plain ?? false): ?><span class="font-bold text-pink-700">Sedang dipakai.</span><?php endif; ?>
+            </p>
+            <?php if (!($plain ?? false)): ?>
+                <form action="/admin/background/plain" method="post">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn-primary px-4 py-2 text-xs">Pakai polos</button>
+                </form>
+            <?php endif; ?>
+        </div>
+
         <?php if (!$bgs): ?>
             <p class="rounded-2xl bg-pink-500/10 p-4 text-xs ink-muted">Belum ada background.</p>
         <?php else: ?>

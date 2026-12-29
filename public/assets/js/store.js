@@ -893,6 +893,7 @@
                     a.classList.toggle('nav-pill-active',
                         a.dataset.navParent === state.cat && a.dataset.navSub === state.sub);
                 });
+                paintOwnerNav();
 
                 inputs.forEach(function (i) { if (i.value !== state.q) i.value = state.q; });
                 paintCount(shown);
@@ -929,6 +930,49 @@
                     state.cat = a.dataset.navParent;
                     state.sub = a.dataset.navSub;
                     apply(true);
+                    window.history.pushState(null, '', buildUrl());
+                });
+            });
+
+            // Baris navigasi owner: grup utama + chip kategori APK.
+            // Grup APK Premium menyasar kategori AI sebagai wakil
+            // "semua APK" (filter tetap satu kategori seperti mesin lama).
+            var APK_CATS = ['ai', 'design', 'streaming', 'study', 'utility'];
+            function isApkCat(c) { return APK_CATS.indexOf(c) !== -1; }
+            function paintOwnerNav() {
+                document.querySelectorAll('[data-nav-group]').forEach(function (a) {
+                    var g = a.dataset.navGroup;
+                    var on = g === 'apk' ? isApkCat(state.cat)
+                        : (g === 'allapk' ? isApkCat(state.cat) : state.cat === g);
+                    a.classList.toggle('nav-pill-active', on);
+                    a.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                document.querySelectorAll('[data-nav-subcat]').forEach(function (a) {
+                    var on = isApkCat(state.cat) && state.cat === a.dataset.navSubcat && state.sub === '';
+                    a.classList.toggle('nav-pill-active', on);
+                    a.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                var bar = document.querySelector('[data-apk-bar]');
+                if (bar) bar.classList.toggle('hidden', !isApkCat(state.cat));
+            }
+            document.querySelectorAll('[data-nav-group]').forEach(function (a) {
+                a.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    var g = a.dataset.navGroup;
+                    state.cat = g === 'apk' ? 'ai' : g;
+                    state.sub = '';
+                    apply(true);
+                    paintOwnerNav();
+                    window.history.pushState(null, '', buildUrl());
+                });
+            });
+            document.querySelectorAll('[data-nav-subcat]').forEach(function (a) {
+                a.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    state.cat = a.dataset.navSubcat;
+                    state.sub = '';
+                    apply(true);
+                    paintOwnerNav();
                     window.history.pushState(null, '', buildUrl());
                 });
             });

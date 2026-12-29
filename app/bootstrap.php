@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.6.3';
+const BBY_VERSION = '2.6.4';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -262,6 +262,20 @@ function active_background(): ?array
     return $row === false ? null : $row;
 }
 
+/** Apakah background polos (plain) sedang dipakai — tanpa gambar sama sekali.
+ *  Membaca cache settings bila sudah termuat; tabel settings belum tentu
+ *  ada di semua konteks (mis. harness test awal), jadi kegagalan baca
+ *  diperlakukan sebagai "bukan polos" — sama seperti perilaku setting()
+ *  lama sebelum fitur ini ada. */
+function background_is_plain(): bool
+{
+    try {
+        return setting('bg_plain', '') === '1';
+    } catch (Throwable) {
+        return false;
+    }
+}
+
 /** URL aman dari berkas background aktif (dipakai juga oleh kartu produk). */
 function background_url(): string
 {
@@ -273,9 +287,14 @@ function background_url(): string
     return '/assets/img/backgrounds/' . rawurlencode($file);
 }
 
-/** Nilai CSS background-image: veil mengikuti tema di atas gambar aktif. */
+/** Nilai CSS background-image: veil mengikuti tema di atas gambar aktif.
+ *  Bila background polos dipilih admin, hanya veil (warna polos tema)
+ *  yang dipakai — tanpa gambar sama sekali. */
 function background_css(): string
 {
+    if (background_is_plain()) {
+        return 'linear-gradient(var(--bg-veil), var(--bg-veil))';
+    }
     $path = background_url();
     return 'linear-gradient(var(--bg-veil), var(--bg-veil)), url(\'' . $path . '\')';
 }
