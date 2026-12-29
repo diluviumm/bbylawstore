@@ -1273,6 +1273,9 @@ function handle_admin_banner_reset(): never
 {
     $admin = require_admin();
     setting_set('home_banner', '');
+    foreach (glob(banners_dir() . '/banner-*') ?: [] as $stale) {
+        @unlink($stale);
+    }
     audit('banner.reset', 'banner bawaan', $admin['username']);
     flash('ok', 'Banner beranda dikembalikan ke bawaan.');
     redirect('/admin/banner');
