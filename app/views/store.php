@@ -3,8 +3,9 @@
  * Halaman katalog.
  *
  * Tampilan mengikuti desain owner (pastel, sticker card, tape, tile, ticket).
- * Semua kait JS lama dipertahankan: data-product-card, data-variant-select,
- * data-buy-form, data-buy-now, [data-nav-cat], [data-nav-sub], [data-sub-bar].
+ * Semua kait JS lama dipertahankan: data-product-card, data-variant-select
+ * (kini di dalam sheet pemilih paket), data-buy-form, data-buy-now,
+ * [data-nav-cat], [data-nav-sub], [data-sub-bar].
  *
  * @var array $cats, $products, $subcats, $allSubcats, $openMap, $cart
  * @var string $q, $activeCat, $activeSub, $theme
@@ -73,7 +74,7 @@ foreach ($cats as $c) {
 
             <a href="https://wa.me/<?= e($adminWa) ?>" target="_blank" rel="noopener noreferrer"
                aria-label="Chat CS via WhatsApp" class="btn btn-primary">
-                <i data-lucide="message-circle" class="w-4 h-4"></i> <span class="hidden sm:inline">Chat CS</span>
+                <i data-lucide="message-circle" class="w-4 h-4"></i> <span>Chat CS</span>
             </a>
         </div>
     </div>
@@ -183,6 +184,13 @@ foreach ($cats as $c) {
         </p>
     </section>
 
+    <?php if ($activeCat === 'joki'): ?>
+    <div class="sticker p-4 mb-6 mt-1">
+        <h4 class="font-semibold mb-1">📌 Ketentuan Joki Tugas</h4>
+        <p class="muted text-sm leading-relaxed">Biaya pengerjaan tugas <strong>fleksibel menyesuaikan tingkat kesulitan materi, jumlah halaman/slide, serta batas waktu (deadline)</strong>. Silakan klik tombol <strong>Konsultasi &amp; Order via WA</strong> pada layanan yang kamu butuhkan untuk kesepakatan harga bersama admin.</p>
+    </div>
+    <?php endif; ?>
+
     <?php if ($catClosed ?? false): ?>
         <div class="sticker text-center py-14 px-4">
             <p class="text-4xl mb-2">🔒</p>
@@ -289,27 +297,20 @@ foreach ($cats as $c) {
                         <?php elseif (!$available): ?>
                             <p class="ticket justify-center text-xs font-bold" style="cursor:default">Stok habis</p>
                         <?php else: ?>
-                            <label for="variant-<?= (int) $p['id'] ?>"
-                                   class="muted mb-1 block text-[11px] font-bold leading-snug"><?= e($packLabel) ?></label>
-                            <select id="variant-<?= (int) $p['id'] ?>" data-variant-select
-                                    class="field py-2 mb-3 text-xs"
-                                    <?= $isOpen ? '' : 'disabled' ?>
-                                    aria-label="Pilih paket <?= e($p['name']) ?>">
-                                <?php foreach ($p['variants'] as $v): ?>
-                                    <option value="<?= (int) $v['id'] ?>"
-                                            data-price="<?= (int) $v['price'] ?>"
-                                            data-price-max="<?= $v['price_max'] === null ? '' : (int) $v['price_max'] ?>"
-                                        <?= variant_available($v) ? '' : 'disabled' ?>
-                                        <?= $v['id'] === $first['id'] ? 'selected' : '' ?>>
-                                        <?= e($v['label']) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
-
-                            <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="muted text-[11px] font-bold">Harga</span>
-                                <span class="font-cute font-bold text-lg accent" data-price-display><?= e($priceText($first)) ?></span>
-                            </div>
+                            <?php /* Tombol tiket pembuka sheet pemilih paket (desain owner).
+                                 Select asli tetap dirender di dalam sheet — tanpa JS
+                                 pengunjung memilih paket lewat select itu langsung. */ ?>
+                            <button type="button" class="ticket mb-3"
+                                    data-pack-open="<?= (int) $p['id'] ?>"
+                                    aria-haspopup="dialog"
+                                    aria-label="Pilih paket <?= e($p['name']) ?>"
+                                    <?= $isOpen ? '' : 'disabled' ?>>
+                                <span class="flex-1 min-w-0">
+                                    <span class="muted block text-[11px] font-bold leading-snug" data-pack-label><?= e($first['label']) ?></span>
+                                    <span class="font-cute font-bold text-lg accent" data-price-display><?= e($priceText($first)) ?></span>
+                                </span>
+                                <span class="tag shrink-0" style="background: var(--surface)"><?= count($available) > 1 ? count($available) . ' paket ▾' : 'Detail ▾' ?></span>
+                            </button>
 
                             <div class="flex gap-2">
                                 <form action="/keranjang/tambah" method="post" data-buy-form>
@@ -384,3 +385,38 @@ foreach ($cats as $c) {
 <?php endif; ?>
 
 <?php require BBY_APP . '/views/partials/cart-drawer.php'; ?>
+
+<?php
+// Sheet pemilih paket: satu panel per produk yang bisa dibeli (punya varian tersedia).
+// Dirender server supaya tanpa JS pun paket tetap bisa dipilih lewat select aslinya.
+$packageSheets = [];
+foreach ($products as $p) {
+    if ($p['is_quote']) {
+        continue;
+    }
+    $available = array_values(array_filter($p['variants'], 'variant_available'));
+    if (!$available) {
+        continue;
+    }
+    $first = $available[0];
+    $vars = [];
+    foreach ($p['variants'] as $v) {
+        $vars[] = [
+            'id'        => (int) $v['id'],
+            'label'     => $v['label'],
+            'price'     => $v['price'],
+            'price_max' => $v['price_max'],
+            'available' => variant_available($v),
+            'selected'  => (int) $v['id'] === (int) $first['id'],
+        ];
+    }
+    $packageSheets[(int) $p['id']] = [
+        'name'        => $p['name'],
+        'icon'        => $p['icon'],
+        'category_id' => $p['category_id'],
+        'packLabel'   => $p['category_id'] === 'game' ? 'Pilih nominal top up' : 'Pilih paket yang kamu mau',
+        'variants'    => $vars,
+    ];
+}
+require BBY_APP . '/views/partials/package-sheet.php';
+?>

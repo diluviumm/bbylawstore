@@ -15,7 +15,7 @@ $paymentLabels = ['QRIS' => 'QRIS', 'DANA / E-Wallet' => 'E-Wallet', 'Transfer B
 $flashes = take_flashes();
 ?>
 
-<main id="main" class="mx-auto w-full max-w-3xl flex-1 px-3.5 py-8 sm:px-6 sm:py-12">
+<main id="main" class="mx-auto w-full max-w-3xl flex-1 px-3.5 pt-8 pb-28 sm:px-6 sm:pt-12 sm:pb-12">
 
     <a href="/keranjang" class="mb-5 inline-flex items-center gap-2 text-sm font-bold accent hover:underline">
         <i data-lucide="arrow-left" class="h-4 w-4"></i> Kembali ke keranjang
@@ -126,7 +126,7 @@ $flashes = take_flashes();
             </div>
             <p class="ink-muted mt-3 text-[11px]">
                 <i data-lucide="shield-check" class="mr-1 inline h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"></i>
-                Harga sudah divalidasi server saat tombol ditekan.
+                Harga final sesuai total di atas.
             </p>
         </aside>
     </div>

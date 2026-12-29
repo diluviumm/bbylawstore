@@ -64,6 +64,15 @@ function render_store(): void
     } elseif ($cat !== '') {
         $title = category_map()[$cat]['name'] ?? 'Katalog';
     }
+    // Judul tab/hasil pencarian halaman utama mengikuti file owner:
+    // "Bbylaa Store - APK Premium, Joki Tugas & Top Up Game".
+    // layout() menambahkan " — {store_name}" untuk halaman lain; untuk
+    // katalog utama judul sudah memuat nama toko, jadi judul utuh
+    // dikirim lewat $titleFull di bawah.
+    $titleFull = null;
+    if ($cat === '' && $subName === '' && $q === '') {
+        $titleFull = setting('store_name', 'Bbylaa Store') . ' - APK Premium, Joki Tugas & Top Up Game';
+    }
 
     // SEO: metadata mengikuti konteks; halaman hasil pencarian tidak diindeks.
     $desc = 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.';
@@ -81,6 +90,7 @@ function render_store(): void
 
     echo layout('store', [
         'title'    => $title,
+        'titleFull'=> $titleFull,
         'desc'     => $desc,
         'canonical'=> $canonical,
         'robots'   => $robots,

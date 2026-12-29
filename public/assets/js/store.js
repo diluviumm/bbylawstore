@@ -563,19 +563,29 @@
 
     function initVariants() {
         document.querySelectorAll('[data-variant-select]').forEach(function (select) {
-            var card = select.closest('[data-product-card]');
+            var pid = select.getAttribute('data-pack-select');
+            var card = pid ? document.querySelector('[data-product-card="' + pid + '"]') : select.closest('[data-product-card]');
             if (!card) return;
             var label = card.querySelector('[data-price-display]');
+            var packLabel = card.querySelector('[data-pack-label]');
             var hidden = card.querySelectorAll('[data-card-variant]');
+            var planBtns = pid ? document.querySelectorAll('[data-ps-panel="' + pid + '"] [data-ps-variant]') : [];
             select.addEventListener('change', function () {
                 var opt = select.options[select.selectedIndex];
                 if (label) label.textContent = variantPrice(opt);
+                if (packLabel && opt) packLabel.textContent = opt.textContent;
                 hidden.forEach(function (h) { h.value = select.value; });
                 // Simpan pilihan di kartu supaya modal "Beli Sekarang" ikut paket terpilih.
                 if (opt) {
                     card.setAttribute('data-product-variant', opt.textContent.split('—')[0].trim());
                     card.setAttribute('data-product-price', variantPrice(opt));
                 }
+                planBtns.forEach(function (b) {
+                    var on = b.getAttribute('data-ps-variant') === select.value;
+                    b.setAttribute('aria-checked', on ? 'true' : 'false');
+                    var dot = b.querySelector('.dot');
+                    if (dot) dot.textContent = on ? '♡' : '';
+                });
             });
         });
 
@@ -584,7 +594,7 @@
                 ev.preventDefault();
                 var card = form.closest('[data-product-card]');
                 if (!card) return;
-                var select = card.querySelector('[data-variant-select]');
+                var select = document.querySelector('[data-pack-select="' + card.getAttribute('data-product-card') + '"]');
                 if (!select || !select.value) return;
                 var opt = select.options[select.selectedIndex];
                 openCheckoutModal('product', {
@@ -625,6 +635,96 @@
         });
     }
 
+    // ------------------------------------------- sheet pemilih paket (owner)
+    // Tombol tiket di kartu membuka sheet; memilih paket di sheet mengisi
+    // select asli (fallback tanpa JS) lalu menutup sheet — tiket, harga,
+    // hidden variant_id, dan atribut kartu ikut berubah lewat initVariants.
+    var psLastFocus = null;
+
+    function packageSheet() { return document.getElementById('package-sheet'); }
+
+    function openPackageSheet(pid, opener) {
+        var s = packageSheet();
+        if (!s) return;
+        var panel = s.querySelector('[data-ps-panel="' + pid + '"]');
+        if (!panel) return;
+        var card = document.querySelector('[data-product-card="' + pid + '"]');
+        var sel = s.querySelector('[data-pack-select="' + pid + '"]');
+        var current = sel ? sel.value : '';
+        s.querySelectorAll('[data-ps-panel]').forEach(function (p) { p.classList.add('hidden'); });
+        panel.classList.remove('hidden');
+        var nameEl = s.querySelector('[data-ps-name]');
+        var tileEl = s.querySelector('[data-ps-tile]');
+        var packEl = s.querySelector('[data-ps-pack]');
+        if (card) {
+            if (nameEl) nameEl.textContent = card.getAttribute('data-product-name') || '';
+            if (tileEl) {
+                tileEl.textContent = '';
+                var tile = card.querySelector('.tile');
+                if (tile) {
+                    tileEl.textContent = tile.textContent;
+                    tileEl.className = tile.className.replace('w-12 h-12', 'h-11 w-11').replace('w-14 h-14', 'h-11 w-11');
+                }
+            }
+            if (packEl) {
+                packEl.textContent = card.getAttribute('data-product-category') === 'game'
+                    ? 'Pilih nominal top up' : 'Pilih paket yang kamu mau';
+            }
+        }
+        panel.querySelectorAll('[data-ps-variant]').forEach(function (b) {
+            var on = b.getAttribute('data-ps-variant') === current;
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            var dot = b.querySelector('.dot');
+            if (dot) dot.textContent = on ? '♡' : '';
+        });
+        psLastFocus = opener || document.activeElement;
+        s.classList.remove('hidden');
+        s.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        s.onkeydown = function (ev) {
+            if (ev.key === 'Escape') { ev.preventDefault(); closePackageSheet(); return; }
+            if (ev.key !== 'Tab') return;
+            var f = pdFocusables(s);
+            if (!f.length) return;
+            var first = f[0], last = f[f.length - 1];
+            if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+            else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+        };
+        s.querySelectorAll('[data-ps-close]').forEach(function (b) {
+            b.onclick = function (ev) { ev.preventDefault(); closePackageSheet(); };
+        });
+        panel.querySelectorAll('[data-ps-variant]').forEach(function (b) {
+            b.onclick = function () {
+                if (sel) {
+                    sel.value = b.getAttribute('data-ps-variant');
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                closePackageSheet();
+            };
+        });
+        var checked = panel.querySelector('[aria-checked="true"]') || panel.querySelector('[data-ps-variant]');
+        if (checked) checked.focus();
+    }
+
+    function closePackageSheet() {
+        var s = packageSheet();
+        if (!s) return;
+        s.classList.add('hidden');
+        s.setAttribute('aria-hidden', 'true');
+        s.onkeydown = null;
+        document.body.style.overflow = '';
+        if (psLastFocus && psLastFocus.focus) psLastFocus.focus();
+        psLastFocus = null;
+    }
+
+    function initPackageSheet() {
+        document.querySelectorAll('[data-pack-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                openPackageSheet(btn.getAttribute('data-pack-open'), btn);
+            });
+        });
+    }
+
     // Label & placeholder game mengikuti produk di keranjang (Roblox vs Growtopia).
     function paintGameField() {
         var label = document.querySelector('[data-game-label]');
@@ -652,6 +752,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         fetchState().then(function () { paintCounters(); paintLines(); });
         initVariants();
+        initPackageSheet();
         paintGameField();
         initCheckoutModal();
 

@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 $storeName = setting('store_name', 'Bbylaa Store');
 $title = $title ?? $storeName;
+// Halaman katalog utama mengirim $titleFull (judul utuh mengikuti file
+// owner); halaman lain memakai pola "{title} — {store_name}".
+$fullTitle = $titleFull ?? ($title . ' — ' . $storeName);
 $desc  = $desc ?? 'Bbylaa Store — APK premium, joki tugas, top up game, dan produk handmade. Proses cepat, full garansi.';
 $theme = 'light';
 $canonical = $canonical ?? (base_url() . ($_SERVER['REQUEST_URI'] ?? '/'));
@@ -26,7 +29,7 @@ $flashes = take_flashes();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title><?= e($title) ?> — <?= e($storeName) ?></title>
+    <title><?= e($fullTitle) ?></title>
     <meta name="description" content="<?= e($desc) ?>">
     <link rel="canonical" href="<?= e($canonical) ?>">
     <?php if ($robots): ?><meta name="robots" content="<?= e($robots) ?>"><?php endif; ?>
@@ -35,7 +38,7 @@ $flashes = take_flashes();
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 
     <meta property="og:type" content="website">
-    <meta property="og:title" content="<?= e($title) ?> — <?= e($storeName) ?>">
+    <meta property="og:title" content="<?= e($fullTitle) ?>">
     <meta property="og:description" content="<?= e($desc) ?>">
     <meta property="og:url" content="<?= e($canonical) ?>">
     <meta property="og:image" content="<?= e($ogImage) ?>">
@@ -79,6 +82,7 @@ $flashes = take_flashes();
 <?= $content ?>
 <?php require BBY_APP . '/views/partials/checkout-modal.php'; ?>
 <?php require BBY_APP . '/views/partials/product-modal.php'; ?>
+<!-- Sheet pemilih paket dimuat oleh view katalog (store.php) setelah drawer keranjang. -->
 
 <footer class="mt-auto py-8" style="background: var(--surface); border-top: 2px solid var(--line)">
     <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
