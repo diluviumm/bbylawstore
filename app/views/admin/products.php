@@ -177,6 +177,13 @@ foreach ($cats as $c) {
                 Tampilkan di katalog
             </label>
 
+            <?php if ((int) $edit['is_quote'] === 1): ?>
+                <p class="rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-400/30">
+                    Produk ini bertanda “Harga via chat”: harga varian di bawah tidak ditampilkan di toko
+                    dan tidak bisa masuk keranjang — pembeli diarahkan ke konsultasi WhatsApp.
+                </p>
+            <?php endif; ?>
+
             <div class="relative overflow-x-auto" tabindex="0" role="region" aria-label="Tabel varian produk">
                 <table class="w-full min-w-[500px] text-left text-xs">
                     <thead>
