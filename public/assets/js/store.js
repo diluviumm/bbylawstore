@@ -945,12 +945,12 @@
                     var on = g === 'apk' ? isApkCat(state.cat)
                         : (g === 'allapk' ? isApkCat(state.cat) : state.cat === g);
                     a.classList.toggle('nav-pill-active', on);
-                    a.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    a.setAttribute('aria-current', on ? 'true' : 'false');
                 });
                 document.querySelectorAll('[data-nav-subcat]').forEach(function (a) {
                     var on = isApkCat(state.cat) && state.cat === a.dataset.navSubcat && state.sub === '';
                     a.classList.toggle('nav-pill-active', on);
-                    a.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    a.setAttribute('aria-current', on ? 'true' : 'false');
                 });
                 var bar = document.querySelector('[data-apk-bar]');
                 if (bar) bar.classList.toggle('hidden', !isApkCat(state.cat));

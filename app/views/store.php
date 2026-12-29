@@ -142,7 +142,7 @@ foreach ($cats as $c) {
         <div class="no-bar relative flex flex-wrap items-center gap-2 pt-1 pb-1" data-nav-groups>
             <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-group="apk"
-               aria-pressed="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'true' : 'false' ?>"
+               aria-current="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'true' : 'false' ?>"
                class="nav-pill <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'nav-pill-active' : '' ?>">
                 <span aria-hidden="true">👑</span> APK Premium
             </a>
@@ -151,7 +151,7 @@ foreach ($cats as $c) {
                 $ghref = '/?kategori=' . $gid . ($q !== '' ? '&q=' . urlencode($q) : '');
                 if ($gOpen): ?>
                     <a href="<?= e($ghref) ?>" data-nav-group="<?= e($gid) ?>"
-                       aria-pressed="<?= $activeCat === $gid ? 'true' : 'false' ?>"
+                       aria-current="<?= $activeCat === $gid ? 'true' : 'false' ?>"
                        class="nav-pill <?= $activeCat === $gid ? 'nav-pill-active' : '' ?>">
                         <span aria-hidden="true"><?= $gemoji ?></span> <?= $gname ?>
                     </a>
@@ -168,7 +168,7 @@ foreach ($cats as $c) {
              data-apk-bar aria-label="Kategori APK">
             <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-subcat="ai"
-               aria-pressed="<?= $activeCat === 'ai' && $activeSub === '' ? 'true' : 'false' ?>"
+               aria-current="<?= $activeCat === 'ai' && $activeSub === '' ? 'true' : 'false' ?>"
                class="nav-pill nav-pill-sm <?= $activeCat === 'ai' && $activeSub === '' ? 'nav-pill-active' : '' ?>">
                 <span aria-hidden="true">🌟</span> Semua APK
             </a>
@@ -181,7 +181,7 @@ foreach ($cats as $c) {
                 $shref = '/?kategori=' . $scid . ($q !== '' ? '&q=' . urlencode($q) : '');
                 if ($sOpen): ?>
                     <a href="<?= e($shref) ?>" data-nav-subcat="<?= e($scid) ?>"
-                       aria-pressed="<?= $activeCat === $scid && $activeSub === '' ? 'true' : 'false' ?>"
+                       aria-current="<?= $activeCat === $scid && $activeSub === '' ? 'true' : 'false' ?>"
                        class="nav-pill nav-pill-sm <?= $activeCat === $scid && $activeSub === '' ? 'nav-pill-active' : '' ?>">
                         <?php if ($sEmoji !== ''): ?><span aria-hidden="true"><?= e($sEmoji) ?></span><?php endif; ?>
                         <?= e($sc) ?>
