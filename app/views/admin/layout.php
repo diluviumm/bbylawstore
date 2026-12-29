@@ -17,6 +17,7 @@ $navItems = [
     ['key' => 'settings',   'href' => '/admin/pengaturan', 'icon' => 'settings',  'label' => 'Pengaturan'],
     ['key' => 'audit',    'href' => '/admin/audit',    'icon' => 'history',     'label' => 'Audit Log'],
     ['key' => 'background', 'href' => '/admin/background', 'icon' => 'image', 'label' => 'Background'],
+    ['key' => 'banner',   'href' => '/admin/banner',   'icon' => 'gallery-horizontal', 'label' => 'Banner Beranda'],
     ['key' => 'account',  'href' => '/admin/akun',     'icon' => 'user-round',  'label' => 'Akun'],
 ];
 

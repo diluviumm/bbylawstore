@@ -20,10 +20,16 @@ function render_store(): void
     foreach ($cats as $c) {
         $openMap[$c['id']] = (int) $c['is_open'] === 1;
     }
-    if ($cat !== '' && !($openMap[$cat] ?? false)) {
-        http_response_code(404);
-        echo layout('errors/404', ['title' => 'Kategori tidak tersedia', 'theme' => 'dark']);
-        return;
+    $catClosed = false;
+    if ($cat !== '') {
+        if (!array_key_exists($cat, $openMap)) {
+            http_response_code(404);
+            echo layout('errors/404', ['title' => 'Kategori tidak tersedia', 'theme' => theme_from_request()]);
+            return;
+        }
+        // Kategori dikenal tapi sedang ditutup: tampilkan halaman kategori
+        // dengan pesan tutup (bukan 404 — kategori ini memang ada di toko).
+        $catClosed = !$openMap[$cat];
     }
 
     // Bar kategori kedua: hanya muncul untuk kategori aktif yang punya
@@ -31,7 +37,7 @@ function render_store(): void
     // seperti kategori.
     $subcats = [];
     $subName = '';
-    if ($cat !== '') {
+    if ($cat !== '' && !$catClosed) {
         foreach (subcategories_all($cat, true) as $s) {
             $subcats[$s['id']] = $s;
             if ($s['id'] === $sub) {
@@ -40,7 +46,7 @@ function render_store(): void
         }
         if ($sub !== '' && $subName === '') {
             http_response_code(404);
-            echo layout('errors/404', ['title' => 'Subkategori tidak tersedia', 'theme' => 'dark']);
+            echo layout('errors/404', ['title' => 'Subkategori tidak tersedia', 'theme' => theme_from_request()]);
             return;
         }
     } else {
@@ -48,6 +54,7 @@ function render_store(): void
     }
 
     $filtered = catalog_filter($products, $openMap, $cat, $sub, $q);
+    $openProducts = catalog_filter($products, $openMap);
 
     $cart = cart_lines();
 
@@ -80,8 +87,11 @@ function render_store(): void
         'cats'     => $cats,
         'subcats'  => $subcats,
         'allSubcats' => subcategories_grouped(true),
-        'products' => $filtered,
+        'products' => $openProducts,
+        'matched'  => array_flip(array_column($filtered, 'id')),
+        'matchedCount' => count($filtered),
         'openMap'  => $openMap,
+        'catClosed'=> $catClosed,
         'q'        => $q,
         'activeCat'=> $cat,
         'activeSub'=> $sub,
@@ -102,7 +112,7 @@ function render_product(int $id): void
     $isOpen = $cat && (int) $cat['is_open'] === 1;
     if (!$isOpen) {
         http_response_code(404);
-        echo layout('errors/404', ['title' => 'Layanan tidak tersedia', 'theme' => 'dark']);
+        echo layout('errors/404', ['title' => 'Layanan tidak tersedia', 'theme' => theme_from_request()]);
         return;
     }
 
@@ -231,10 +241,23 @@ function theme_from_request(): string
 // -------------------------------------------------------------------- admin
 function render_admin_backgrounds(): void
 {
+    $admin = require_admin();
     echo admin_layout('admin/backgrounds', [
         'title' => 'Background Toko',
         'nav'   => 'background',
+        'admin' => $admin,
         'bgs'   => backgrounds_all(),
+        'theme' => 'dark',
+    ]);
+}
+
+function render_admin_banner(): void
+{
+    $admin = require_admin();
+    echo admin_layout('admin/banner', [
+        'title' => 'Banner Beranda',
+        'nav'   => 'banner',
+        'admin' => $admin,
         'theme' => 'dark',
     ]);
 }

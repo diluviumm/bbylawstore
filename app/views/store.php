@@ -108,12 +108,18 @@ foreach ($cats as $c) {
     <?php if ($q === '' && $activeCat === ''): ?>
     <div class="max-w-4xl mx-auto mb-8">
         <div class="sticker p-2">
-            <picture>
-                <source srcset="/assets/img/banner-1200.webp" type="image/webp">
-                <img src="/assets/img/banner-1200.jpg" alt="Banner <?= e($storeName) ?>"
-                     width="1200" height="673" fetchpriority="high" decoding="async"
-                     class="w-full h-auto block rounded-2xl">
-            </picture>
+            <?php $bannerIsCustom = banner_is_custom(); ?>
+            <?php if ($bannerIsCustom): ?>
+                <img src="<?= e(banner_url()) ?>" alt="Banner <?= e($storeName) ?>"
+                     class="w-full h-auto block rounded-2xl" fetchpriority="high" decoding="async">
+            <?php else: ?>
+                <picture>
+                    <source srcset="/assets/img/banner-1200.webp" type="image/webp">
+                    <img src="/assets/img/banner-1200.jpg" alt="Banner <?= e($storeName) ?>"
+                         width="1200" height="673" fetchpriority="high" decoding="async"
+                         class="w-full h-auto block rounded-2xl">
+                </picture>
+            <?php endif; ?>
             <div class="flex flex-wrap gap-2 p-2 pb-1">
                 <span class="tag">♡ Official Store</span>
                 <a href="<?= e($testiUrl) ?>" target="_blank" rel="noopener noreferrer" class="tag underline">⭐ Lihat Testimoni</a>
@@ -172,12 +178,24 @@ foreach ($cats as $c) {
         <?php endforeach; ?>
 
         <p id="catalog-count" aria-live="polite" class="muted text-xs font-semibold <?= ($q !== '' || $activeCat !== '') ? '' : 'hidden' ?>">
-            <?= count($products) ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
+            <?= (int) $matchedCount ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
             <a href="/" class="ml-1 font-bold accent underline">Reset</a>
         </p>
     </section>
 
-    <?php if (!$products): ?>
+    <?php if ($catClosed ?? false): ?>
+        <div class="sticker text-center py-14 px-4">
+            <p class="text-4xl mb-2">🔒</p>
+            <h2 class="font-semibold text-lg">Kategori ini sedang ditutup</h2>
+            <p class="muted text-sm mb-4"><?= e(setting('store_closed_msg', 'Layanan ini sedang tutup. Silakan cek kategori lain atau hubungi admin.')) ?></p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="/" class="btn btn-primary">Lihat kategori lain</a>
+                <a href="https://wa.me/<?= e($adminWa) ?>" target="_blank" rel="noopener noreferrer" class="btn">
+                    <i data-lucide="message-circle" class="h-4 w-4"></i> Hubungi admin
+                </a>
+            </div>
+        </div>
+    <?php elseif (!$products): ?>
         <?php if ($allOpenCount === 0): ?>
             <div class="sticker text-center py-14 px-4">
                 <p class="text-4xl mb-2">🥺</p>
@@ -199,6 +217,7 @@ foreach ($cats as $c) {
         <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pt-2">
             <?php foreach ($products as $p):
                 $isOpen = $openMap[$p['category_id']] ?? false;
+                $isMatch = isset($matched[(int) $p['id']]);
                 $available = array_values(array_filter($p['variants'], 'variant_available'));
                 $first = $available[0] ?? $p['variants'][0];
                 $buyLabel = $p['category_id'] === 'game' ? 'Top Up ♡' : ($p['category_id'] === 'handmade' ? 'Custom ♡' : 'Beli Sekarang ♡');
@@ -212,7 +231,7 @@ foreach ($cats as $c) {
                         ? 'Keterangan custom ganci/fotostrip atau kirim via WA'
                         : 'Contoh: email invite pribadi / catatan khusus');
                 ?>
-                <article class="sticker card p-4 flex flex-col"
+                <article class="sticker card p-4 flex flex-col<?= $isMatch ? '' : ' hidden' ?>"
                          data-product-card="<?= (int) $p['id'] ?>"
                          data-detail-url="/produk?id=<?= (int) $p['id'] ?>"
                          data-product-name="<?= e($p['name']) ?>"
@@ -282,7 +301,7 @@ foreach ($cats as $c) {
                                             data-price-max="<?= $v['price_max'] === null ? '' : (int) $v['price_max'] ?>"
                                         <?= variant_available($v) ? '' : 'disabled' ?>
                                         <?= $v['id'] === $first['id'] ? 'selected' : '' ?>>
-                                        <?= e($v['label']) ?> — <?= e($priceText($v)) ?>
+                                        <?= e($v['label']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -316,7 +335,7 @@ foreach ($cats as $c) {
                 </article>
             <?php endforeach; ?>
         </div>
-        <div id="empty-filter" class="sticker hidden text-center py-14 px-4">
+        <div id="empty-filter" class="sticker <?= (int) $matchedCount === 0 ? '' : 'hidden' ?> text-center py-14 px-4">
             <p class="text-4xl mb-2">🥺</p>
             <h2 class="font-semibold text-lg">Layanan tidak ditemukan</h2>
             <p class="muted text-sm mb-4">Coba kata kunci lain ya.</p>
@@ -354,7 +373,7 @@ foreach ($cats as $c) {
         '@type' => 'Store',
         'name' => $storeName,
         'url' => base_url() . '/',
-        'image' => base_url() . '/assets/img/banner-1200.jpg',
+        'image' => base_url() . (banner_url() ?? '/assets/img/banner-1200.jpg'),
         'telephone' => '+' . preg_replace('/\D+/', '', $adminWa),
         'priceRange' => 'Rp',
         'currenciesAccepted' => 'IDR',

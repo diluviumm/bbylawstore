@@ -107,6 +107,19 @@ t('placeholder growtopia', str_contains(game_field_info([['product_id' => 202]])
 echo "\n[background url]\n";
 t('url latar lokal', str_starts_with(background_url(), '/assets/img/backgrounds/'));
 
+echo "\n[banner beranda]\n";
+db()->exec('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT "")');
+t('tanpa setting = banner bawaan', banner_url() === null && banner_is_custom() === false);
+setting_set('home_banner', 'banner-tidak-ada.jpg');
+t('file hilang = fallback bawaan', banner_url() === null);
+@mkdir(banners_dir(), 0775, true);
+file_put_contents(banners_dir() . '/banner-uji.jpg', 'x');
+setting_set('home_banner', 'banner-uji.jpg');
+t('banner unggahan terdeteksi', banner_url() === '/assets/img/banners/banner-uji.jpg', (string) banner_url());
+setting_set('home_banner', '../jahat.jpg');
+t('nama file jahat ditolak', banner_url() === null);
+@unlink(banners_dir() . '/banner-uji.jpg');
+
 echo "\n[catalog_filter]\n";
 $openMap = ['aplikasi' => true, 'game' => false];
 $prods = [

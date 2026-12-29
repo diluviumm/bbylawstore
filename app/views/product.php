@@ -9,6 +9,17 @@ declare(strict_types=1);
 
 $adminWa = setting('admin_whatsapp', '6282318613826');
 $storeName = setting('store_name', 'Bbylaa Store');
+
+// Varian default = varian pertama yang tersedia (jika ada), agar harga awal
+// yang dirender server sama dengan yang dipilih browser.
+$available = array_values(array_filter($product['variants'], 'variant_available'));
+$defaultVariant = $available[0] ?? ($product['variants'][0] ?? null);
+$defaultVariantId = $defaultVariant['id'] ?? 0;
+$defaultPrice = $defaultVariant
+    ? ($defaultVariant['price_max'] !== null
+        ? rupiah($defaultVariant['price']) . ' – ' . rupiah($defaultVariant['price_max'])
+        : rupiah($defaultVariant['price']))
+    : '—';
 $hasRange = false;
 foreach ($product['variants'] as $v) {
     if ($v['price_max'] !== null) {
@@ -130,8 +141,8 @@ foreach ($product['variants'] as $v) {
                                         : rupiah($v['price']);
                                     $stockText = $v['stock'] === null ? '' : ($v['stock'] > 0 ? ' • sisa ' . $v['stock'] : ' • HABIS');
                                     ?>
-                                    <option value="<?= (int) $v['id'] ?>" <?= $i === 0 ? 'selected' : '' ?> <?= $avail ? '' : 'disabled' ?>>
-                                        <?= e($v['label']) ?> — <?= e($priceText . $stockText) ?>
+                                    <option value="<?= (int) $v['id'] ?>" <?= (int) $v['id'] === $defaultVariantId ? 'selected' : '' ?> <?= $avail ? '' : 'disabled' ?>>
+                                        <?= e($v['label'] . $stockText) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -140,11 +151,11 @@ foreach ($product['variants'] as $v) {
                         <div class="ticket">
                             <span class="flex-1 min-w-0">
                                 <span class="muted block text-[11px] font-bold">Harga</span>
-                                <span class="font-cute font-bold text-xl accent" data-price>—</span>
+                                <span class="font-cute font-bold text-xl accent" data-price><?= e($defaultPrice) ?></span>
                             </span>
                             <span class="flex items-center gap-1" style="border: 2px solid var(--line-soft); border-radius: 999px">
                                 <button type="button" data-qty-step="-1" class="btn btn-icon !border-0 !shadow-none" aria-label="Kurangi">−</button>
-                                <input id="buy-qty" type="number" value="1" min="1" max="20" readonly
+                                <input id="buy-qty" name="qty" type="number" value="1" min="1" max="20" readonly
                                        class="w-10 border-0 bg-transparent text-center text-sm font-bold focus:outline-none"
                                        aria-label="Jumlah" style="color: var(--ink)">
                                 <button type="button" data-qty-step="1" class="btn btn-icon !border-0 !shadow-none" aria-label="Tambah">+</button>
@@ -227,7 +238,7 @@ $ldProduct = [
 if ($product['images']) {
     $ldProduct['image'] = base_url() . '/assets/img/' . $product['images'][0];
 }
-if ($ldFirst) {
+if ($ldFirst && !(int) $product['is_quote']) {
     $ldProduct['offers'] = [
         '@type' => 'Offer',
         'priceCurrency' => 'IDR',

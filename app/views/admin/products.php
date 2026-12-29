@@ -315,7 +315,9 @@ foreach ($cats as $c) {
                         </td>
                         <td class="px-3 py-2.5 text-[#5c4354] dark:text-[#dcc4d6]"><?= e($catMap[$p['category_id']]['name'] ?? $p['category_name']) ?></td>
                         <td class="px-3 py-2.5 text-[#5c4354] dark:text-[#dcc4d6]"><?= count($p['variants']) ?></td>
-                        <td class="px-3 py-2.5 text-right font-bold text-[#241520] dark:text-[#f7ecf3]"><?= rupiah($minPrice) ?></td>
+                        <td class="px-3 py-2.5 text-right font-bold text-[#241520] dark:text-[#f7ecf3]">
+                            <?= (int) $p['is_quote'] === 1 ? 'Sesuai chat' : rupiah($minPrice) ?>
+                        </td>
                         <td class="px-3 py-2.5 text-center">
                             <?php if ($limited === 0): ?>
                                 <span class="chip bg-slate-100 text-slate-700 ring-slate-200">∞</span>

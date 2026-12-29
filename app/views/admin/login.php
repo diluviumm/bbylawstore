@@ -33,8 +33,7 @@ declare(strict_types=1);
             </form>
 
             <p class="ink-muted mt-4 text-center text-[11px]">
-                Lupa password? Ganti lewat server:
-                <code class="rounded bg-pink-50 px-1.5 py-0.5 text-[10px] text-pink-800 dark:bg-pink-500/15 dark:text-pink-200">php bin/passwd.php</code>
+                Lupa password? Hubungi pemilik server untuk reset dari sisi server.
             </p>
         </div>
 

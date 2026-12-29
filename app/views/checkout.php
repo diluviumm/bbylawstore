@@ -38,7 +38,7 @@ $flashes = take_flashes();
     <?php endif; ?>
 
     <div class="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <form action="/api/checkout" method="post" class="card space-y-3 p-4 sm:p-6 lg:col-span-3" novalidate>
+        <form action="/api/checkout" method="post" class="card order-2 space-y-3 p-4 sm:p-6 lg:order-1 lg:col-span-3" novalidate>
             <?= csrf_field() ?>
 
             <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -96,7 +96,7 @@ $flashes = take_flashes();
             </p>
         </form>
 
-        <aside class="card h-fit p-4 sm:p-5 lg:col-span-2">
+        <aside class="card order-1 h-fit p-4 sm:p-5 lg:order-2 lg:col-span-2">
             <h2 class="ink mb-3 text-xs font-black uppercase tracking-wider">Ringkasan pesanan</h2>
             <ul class="divide-y divide-[#f6dbe6] dark:divide-[#3d2340]">
                 <?php foreach ($cart['lines'] as $l): ?>

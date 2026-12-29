@@ -201,15 +201,6 @@
         }).catch(function () {});
     }
 
-    function seedFromDom() {
-        var elSeed = document.getElementById('cart-seed');
-        if (!elSeed) return;
-        try {
-            var parsed = JSON.parse(elSeed.textContent || '{}');
-            apply({ ok: true, lines: parsed.lines || [], count: parsed.count || 0, total: parsed.total || 0 });
-        } catch (e) { /* abaikan */ }
-    }
-
     function addToCart(variantId, name, qty) {
         if (cart.busy) return Promise.resolve();
         cart.busy = true;
@@ -580,6 +571,11 @@
                 var opt = select.options[select.selectedIndex];
                 if (label) label.textContent = variantPrice(opt);
                 hidden.forEach(function (h) { h.value = select.value; });
+                // Simpan pilihan di kartu supaya modal "Beli Sekarang" ikut paket terpilih.
+                if (opt) {
+                    card.setAttribute('data-product-variant', opt.textContent.split('—')[0].trim());
+                    card.setAttribute('data-product-price', variantPrice(opt));
+                }
             });
         });
 
@@ -594,8 +590,8 @@
                 openCheckoutModal('product', {
                     variantId: Number(select.value),
                     name: card.getAttribute('data-product-name') || '',
-                    variantLabel: card.getAttribute('data-product-variant') || (opt ? opt.textContent.split('—')[0].trim() : ''),
-                    priceText: card.getAttribute('data-product-price') || variantPrice(opt),
+                    variantLabel: (opt ? opt.textContent.split('—')[0].trim() : '') || card.getAttribute('data-product-variant') || '',
+                    priceText: variantPrice(opt) || card.getAttribute('data-product-price') || '',
                     joki: card.getAttribute('data-product-joki') === '1',
                     game: card.getAttribute('data-product-category') === 'game',
                     gameLabel: card.getAttribute('data-game-label') || '',
@@ -654,7 +650,6 @@
 
     // ------------------------------------------------------------------- boot
     document.addEventListener('DOMContentLoaded', function () {
-        seedFromDom();
         fetchState().then(function () { paintCounters(); paintLines(); });
         initVariants();
         paintGameField();

@@ -45,7 +45,7 @@ $priceText = static function (array $v): string {
                 <select id="pd-variant" name="variant_id" class="field py-2 text-xs">
                     <?php foreach ($product['variants'] as $v): ?>
                         <option value="<?= (int) $v['id'] ?>" data-price="<?= e($priceText($v)) ?>" <?= variant_available($v) ? '' : 'disabled' ?>>
-                            <?= e($v['label']) ?> — <?= e($priceText($v)) ?>
+                            <?= e($v['label']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

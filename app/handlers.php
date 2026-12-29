@@ -50,6 +50,9 @@ function handle_cart_add(): never
     if (!$product || !$variant) {
         json_response(['ok' => false, 'error' => 'Produk tidak ditemukan.'], 404);
     }
+    if ((int) $product['is_quote'] === 1) {
+        json_response(['ok' => false, 'error' => 'Layanan ini dipesan lewat konsultasi WhatsApp, bukan keranjang.'], 409);
+    }
     $cat = category_map()[$product['category_id']] ?? null;
     if (!$cat || !(int) $cat['is_open']) {
         json_response(['ok' => false, 'error' => 'Kategori ini sedang tutup.'], 409);
@@ -90,6 +93,10 @@ function handle_cart_add_form(): never
     if (!$product || !$variant) {
         flash('error', 'Produk tidak ditemukan.');
         redirect('/');
+    }
+    if ((int) $product['is_quote'] === 1) {
+        flash('error', 'Layanan ini dipesan lewat konsultasi WhatsApp, bukan keranjang.');
+        redirect('/produk?id=' . $product['id']);
     }
     $cat = category_map()[$product['category_id']] ?? null;
     if (!$cat || !(int) $cat['is_open']) {
@@ -287,6 +294,9 @@ function single_variant_state(int $variantId, int $qty = 1): ?array
         $v = variant_of($p, $variantId);
         if (!$v) {
             continue;
+        }
+        if ((int) $p['is_quote'] === 1) {
+            return null; // layanan konsultasi tidak bisa checkout langsung
         }
         $cat = category_map()[$p['category_id']] ?? null;
         if (!$cat || (int) $cat['is_open'] !== 1 || !variant_available($v)) {
@@ -1200,6 +1210,72 @@ function handle_admin_background_delete(): never
     audit('background.delete', (string) $row['original_name'], $admin['username']);
     flash('ok', 'Background dihapus dari riwayat.');
     redirect('/admin/background');
+}
+
+// ------------------------------------------------------------- banner beranda
+function handle_admin_banner_upload(): never
+{
+    $admin = require_admin();
+    $file = $_FILES['banner_file'] ?? null;
+
+    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+        || !is_uploaded_file((string) ($file['tmp_name'] ?? ''))) {
+        flash('error', 'Pilih file gambar terlebih dahulu.');
+        redirect('/admin/banner');
+    }
+    if ((int) ($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        flash('error', 'Ukuran gambar maksimal 5 MB.');
+        redirect('/admin/banner');
+    }
+
+    $tmp = (string) $file['tmp_name'];
+    $info = @getimagesize($tmp);
+    $mime = is_array($info) ? (string) ($info['mime'] ?? '') : '';
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? '';
+    if ($ext === '') {
+        flash('error', 'Format harus JPG, PNG, atau WebP.');
+        redirect('/admin/banner');
+    }
+    if (is_array($info) && ((int) $info[0] < 600 || (int) $info[1] < 300)) {
+        flash('error', 'Ukuran banner terlalu kecil (minimal 600×300 px, disarankan 1200×673).');
+        redirect('/admin/banner');
+    }
+
+    $dir = banners_dir();
+    if (!is_dir($dir) && !mkdir($dir, 0775, true)) {
+        flash('error', 'Folder banner tidak bisa dibuat.');
+        redirect('/admin/banner');
+    }
+    $name = 'banner-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+    if (!move_uploaded_file($tmp, $dir . '/' . $name)) {
+        flash('error', 'Gagal menyimpan gambar.');
+        redirect('/admin/banner');
+    }
+
+    $old = (string) setting('home_banner', '');
+    setting_set('home_banner', $name);
+    // Hanya satu banner aktif; file lama dibersihkan agar folder tidak menumpuk.
+    foreach (glob($dir . '/banner-*') ?: [] as $stale) {
+        if (basename($stale) !== $name) {
+            @unlink($stale);
+        }
+    }
+    $label = post_str('banner_label', 80);
+    if ($label === '') {
+        $label = basename((string) ($file['name'] ?? $name));
+    }
+    audit('banner.upload', $label, $admin['username']);
+    flash('ok', 'Banner beranda diganti. Muat ulang beranda untuk melihat hasilnya.');
+    redirect('/admin/banner');
+}
+
+function handle_admin_banner_reset(): never
+{
+    $admin = require_admin();
+    setting_set('home_banner', '');
+    audit('banner.reset', 'banner bawaan', $admin['username']);
+    flash('ok', 'Banner beranda dikembalikan ke bawaan.');
+    redirect('/admin/banner');
 }
 
 function handle_admin_account(): never

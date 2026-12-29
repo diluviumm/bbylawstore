@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.6.1';
+const BBY_VERSION = '2.6.2';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -214,15 +214,25 @@ function now(): string
 
 function setting(string $key, ?string $default = null): ?string
 {
+    $cache = settings_cache();
+    $v = $cache[$key] ?? null;
+    return ($v === null || $v === '') ? $default : $v;
+}
+
+/**
+ * Cache pengaturan per-request. Dipanggil dengan array (termasuk kosong)
+ * untuk memaksa muat ulang dari database — dipakai setting_set().
+ */
+function settings_cache(?array $reload = null): array
+{
     static $cache = null;
-    if ($cache === null) {
+    if ($reload !== null || $cache === null) {
         $cache = [];
         foreach (db()->query('SELECT key, value FROM settings') as $row) {
             $cache[$row['key']] = $row['value'];
         }
     }
-    $v = $cache[$key] ?? null;
-    return ($v === null || $v === '') ? $default : $v;
+    return $cache;
 }
 
 function setting_set(string $key, string $value): void
@@ -232,6 +242,7 @@ function setting_set(string $key, string $value): void
          ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     );
     $st->execute([$key, $value]);
+    settings_cache([]);
 }
 
 // ---------------------------------------------------------------- background
@@ -267,6 +278,27 @@ function background_css(): string
 {
     $path = background_url();
     return 'linear-gradient(var(--bg-veil), var(--bg-veil)), url(\'' . $path . '\')';
+}
+
+// --------------------------------------------------------------------- banner
+function banners_dir(): string
+{
+    return BBY_ROOT . '/public/assets/img/banners';
+}
+
+/** URL banner beranda unggahan admin, atau null bila masih memakai banner bawaan. */
+function banner_url(): ?string
+{
+    $file = (string) setting('home_banner', '');
+    if ($file !== '' && preg_match('/^[A-Za-z0-9._-]+$/', $file) && is_file(banners_dir() . '/' . $file)) {
+        return '/assets/img/banners/' . rawurlencode($file);
+    }
+    return null;
+}
+
+function banner_is_custom(): bool
+{
+    return banner_url() !== null;
 }
 
 // ------------------------------------------------------------------- security
@@ -830,7 +862,7 @@ function cart_lines(): array
                 break;
             }
         }
-        if (!$product || !$variant || !variant_available($variant)) {
+        if (!$product || !$variant || !variant_available($variant) || (int) $product['is_quote'] === 1) {
             $dropped[] = $vid;
             continue;
         }

@@ -8,12 +8,14 @@ Pemakaian: python3 tests/e2e-katalog.py
 """
 import http.client
 import os
+import re
 import sys
 
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("BASE_URL", "http://bbylawstore-staging.naygars.site")
 IP = os.environ.get("ORIGIN_IP", "100.108.225.101")
+PORT = int(os.environ.get("ORIGIN_PORT", "80"))
 HOST = BASE.split("//", 1)[1].split("/")[0]
 
 fails = []
@@ -31,7 +33,7 @@ def server_card_ids(path):
     Koneksi langsung ke IP origin via tailnet + header Host, agar tidak
     melewati Cloudflare/Access.
     """
-    conn = http.client.HTTPConnection(IP, 80, timeout=20)
+    conn = http.client.HTTPConnection(IP, PORT, timeout=20)
     try:
         conn.request("GET", path, headers={"Host": HOST})
         resp = conn.getresponse()
@@ -41,8 +43,14 @@ def server_card_ids(path):
     finally:
         conn.close()
     ids = []
-    for part in html.split('data-product-card="')[1:]:
-        ids.append(part.split('"', 1)[0])
+    for tag in re.findall(r'<article[^>]*>', html):
+        m = re.search(r'data-product-card="(\d+)"', tag)
+        if not m:
+            continue
+        c = re.search(r'class="([^"]*)"', tag)
+        if c and 'hidden' in c.group(1).split():
+            continue
+        ids.append(m.group(1))
     return ids
 
 
@@ -141,7 +149,7 @@ with sync_playwright() as p:
     pg2.click('a[data-nav-cat="design"]')
     pg2.wait_for_load_state("load")
     check("klik kategori tanpa JS → halaman baru", "kategori=design" in pg2.url, pg2.url)
-    check("kartu design dirender server", pg2.locator("[data-product-card]").count() == len(server_card_ids("/?kategori=design")))
+    check("kartu design dirender server", pg2.locator("[data-product-card]:not(.hidden)").count() == len(server_card_ids("/?kategori=design")))
     pg2.fill("#q-desktop", "netflix")
     pg2.keyboard.press("Enter")
     try:
@@ -149,7 +157,7 @@ with sync_playwright() as p:
         ok_url = True
     except Exception:
         ok_url = False
-    check("cari tanpa JS → hasil server", ok_url and pg2.locator("[data-product-card]").count() >= 1, pg2.url)
+    check("cari tanpa JS → hasil server", ok_url and pg2.locator("[data-product-card]:not(.hidden)").count() >= 1, pg2.url)
     ctx2.close()
     b.close()
 

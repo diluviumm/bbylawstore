@@ -144,6 +144,12 @@ try {
             case '/admin/background/hapus':
                 handle_admin_background_delete();
                 break;
+            case '/admin/banner/upload':
+                handle_admin_banner_upload();
+                break;
+            case '/admin/banner/reset':
+                handle_admin_banner_reset();
+                break;
             default:
                 http_response_code(404);
                 echo layout('errors/404', ['title' => 'Halaman tidak ditemukan', 'theme' => theme_from_request()]);
@@ -230,6 +236,10 @@ try {
 
         case $path === '/admin/background':
             render_admin_backgrounds();
+            break;
+
+        case $path === '/admin/banner':
+            render_admin_banner();
             break;
 
         case $path === '/robots.txt':
