@@ -177,7 +177,7 @@ foreach ($cats as $c) {
             </div>
         <?php endforeach; ?>
 
-        <p id="catalog-count" aria-live="polite" class="muted text-xs font-semibold <?= ($q !== '' || $activeCat !== '') ? '' : 'hidden' ?>">
+        <p id="catalog-count" aria-live="polite" class="muted text-xs font-semibold <?= (($q !== '' || $activeCat !== '') && !($catClosed ?? false)) ? '' : 'hidden' ?>">
             <?= (int) $matchedCount ?> layanan ditemukan<?= $q !== '' ? ' untuk “' . e($q) . '”' : '' ?>.
             <a href="/" class="ml-1 font-bold accent underline">Reset</a>
         </p>
