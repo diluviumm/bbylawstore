@@ -88,6 +88,10 @@ with sync_playwright() as p:
 
     print("\n[kategori tanpa reload]")
     nav_count = pg.evaluate("performance.getEntriesByType('navigation').length")
+    # Baris chip APK hanya tampil setelah grup APK Premium dipilih
+    # (model owner). Klik grupnya dulu, baru chip kategorinya.
+    pg.click('a[data-nav-group="apk"]')
+    pg.wait_for_timeout(120)
     pg.click('a[data-nav-subcat="design"]')
     pg.wait_for_timeout(150)
     check("tanpa muat ulang dokumen", pg.evaluate("performance.getEntriesByType('navigation').length") == nav_count)
@@ -112,13 +116,23 @@ with sync_playwright() as p:
     check("back → design tanpa sub", "kategori=design" in pg.url and "sub=" not in pg.url, pg.url)
     pg.go_back()
     pg.wait_for_timeout(120)
+    # Alur baru: langkah sebelumnya adalah klik grup APK (?kategori=ai),
+    # bukan beranda — back kedua mendarat di sana.
+    check("back → kategori ai (klik grup APK)", "kategori=ai" in pg.url, pg.url)
+    pg.go_back()
+    pg.wait_for_timeout(120)
     check("back kembali ke beranda", "kategori=" not in pg.url, pg.url)
+    pg.go_forward()
+    pg.wait_for_timeout(120)
+    check("forward → ai", "kategori=ai" in pg.url, pg.url)
     pg.go_forward()
     pg.wait_for_timeout(120)
     check("forward → design", "kategori=design" in pg.url, pg.url)
 
     print("\n[axe pada keadaan terfilter]")
     pg.goto(BASE + "/", wait_until="load")
+    pg.click('a[data-nav-group="apk"]')
+    pg.wait_for_timeout(120)
     pg.click('a[data-nav-subcat="streaming"]')
     pg.add_script_tag(path=os.path.expanduser("~/.hermes/plugins/a11y-lens/vendor/axe.min.js"))
     res = pg.evaluate("""async () => {
@@ -138,6 +152,8 @@ with sync_playwright() as p:
         # 372 px adalah overflow header yang SUDAH ada sebelumnya (UX-07); jangan bertambah.
         limit = 372 if w == 320 else w
         check(f"{w}px tanpa overflow baru", sw <= limit + 1, sw)
+        pg.click('a[data-nav-group="apk"]')
+        pg.wait_for_timeout(120)
         pg.click('a[data-nav-subcat="design"]')
         check(f"{w}px bar sub tampil setelah klik", not pg.locator('[data-sub-bar="design"]').is_hidden())
     ctx.close()
@@ -146,6 +162,10 @@ with sync_playwright() as p:
     ctx2 = b.new_context(viewport={"width": 1280, "height": 900}, java_script_enabled=False)
     pg2 = ctx2.new_page()
     pg2.goto(BASE + "/", wait_until="load")
+    # Tanpa JS: bar chip APK tersembunyi di beranda; klik grup dulu
+    # (halaman baru) untuk membuka bar chip, baru klik chip kategori.
+    pg2.click('a[data-nav-group="apk"]')
+    pg2.wait_for_load_state("load")
     pg2.click('a[data-nav-subcat="design"]')
     pg2.wait_for_load_state("load")
     check("klik kategori tanpa JS → halaman baru", "kategori=design" in pg2.url, pg2.url)
