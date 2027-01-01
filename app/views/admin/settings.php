@@ -1,6 +1,11 @@
 <?php
 /**
- * Pengaturan toko + kelola kategori (bar atas) & subkategori (bar bawah).
+ * Pengaturan toko + tiga baris navigasi katalog:
+ *  - Baris 1 (tab "Baris 1 · Grup"): label & emoji grup atas
+ *    (👑 APK Premium dst.) — setting nav_group_<id>_name/_emoji.
+ *  - Baris 2 (tab "Baris 2 · Kategori"): kategori + keanggotaan grup
+ *    (chip 🌟 Semua APK = anggota grup 'apk').
+ *  - Baris 3 (tab "Baris 3 · Subkategori"): subkategori per kategori.
  *
  * Dirancang untuk PEMILIK TOKO (bukan teknisi):
  *  - ID/alamat halaman dibuat otomatis dari nama; field teknis dilipat.
@@ -30,13 +35,14 @@ foreach (nav_groups() as $ngid => $nginfo) {
 $settings[] = ['key' => 'nav_apk_members', 'label' => 'Anggota grup APK (override)', 'type' => 'text', 'hint' => 'Daftar id kategori dipisah koma, mis. ai,streaming. Kosongkan = ikut tab Kategori.'];
 
 $tab = (string) ($_GET['tab'] ?? 'toko');
-if (!in_array($tab, ['toko', 'kategori', 'sub'], true)) {
+if (!in_array($tab, ['toko', 'grup', 'kategori', 'sub'], true)) {
     $tab = 'toko';
 }
 $tabs = [
     'toko'     => ['Toko', 'store'],
-    'kategori' => ['Kategori atas', 'layout-grid'],
-    'sub'      => ['Subkategori bawah', 'layers'],
+    'grup'     => ['Baris 1 · Grup', 'layout-grid'],
+    'kategori' => ['Baris 2 · Kategori', 'list-ordered'],
+    'sub'      => ['Baris 3 · Subkategori', 'layers'],
 ];
 $emojiPicks = ['✨', '🎨', '🎮', '📚', '📝', '🎬', '🛡️', '🤖', '📱', '🎧', '🎁', '🔥', '💎', '⚡'];
 
@@ -113,7 +119,8 @@ if (!function_exists('bby_emoji_picks')) {
 
     <div class="card p-4 sm:p-5">
         <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Informasi toko</h2>
-        <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">Perubahan langsung berlaku di seluruh halaman.</p>
+        <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">Perubahan langsung berlaku di seluruh halaman.
+            Label baris grup atas ada di tab <a href="/admin/pengaturan?tab=grup" class="font-bold accent underline">Baris 1 · Grup</a>.</p>
 
         <form action="/admin/pengaturan" method="post" class="space-y-2.5">
             <?= csrf_field() ?>
@@ -132,11 +139,56 @@ if (!function_exists('bby_emoji_picks')) {
     </div>
 <?php endif; ?>
 
+<?php if ($tab === 'grup'): ?>
+    <div class="card mb-4 p-4 sm:p-5">
+        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Baris 1 · Grup atas</h2>
+        <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">
+            Baris paling atas di toko (👑 APK Premium · 🎮 Top Up Game · 📝 Joki Tugas · 🎀 Hand Made).
+            Ganti label/emoji di sini; kosongkan untuk memakai bawaan. Kategori mana yang masuk
+            grup diatur di tab <a href="/admin/pengaturan?tab=kategori" class="font-bold accent underline">Baris 2 · Kategori</a>.
+        </p>
+        <form action="/admin/pengaturan" method="post" class="space-y-2.5">
+            <?= csrf_field() ?>
+            <?php foreach (nav_groups() as $ngid => $nginfo): ?>
+                <div class="flex flex-wrap items-end gap-2 rounded-2xl border border-[#f6dbe6] dark:border-[#3d2340] p-3">
+                    <div class="w-20">
+                        <label for="g-<?= e($ngid) ?>-emoji" class="mb-1 block text-[10px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Emoji <?= e($ngid) ?></label>
+                        <input id="g-<?= e($ngid) ?>-emoji" name="nav_group_<?= e($ngid) ?>_emoji" type="text"
+                               value="<?= e((string) setting('nav_group_' . $ngid . '_emoji', '')) ?>"
+                               placeholder="<?= e($nginfo['emoji']) ?>" class="field py-1.5 text-center text-sm" maxlength="8">
+                    </div>
+                    <div class="min-w-[9rem] flex-1">
+                        <label for="g-<?= e($ngid) ?>-name" class="mb-1 block text-[10px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Nama grup <?= e($ngid) ?></label>
+                        <input id="g-<?= e($ngid) ?>-name" name="nav_group_<?= e($ngid) ?>_name" type="text"
+                               value="<?= e((string) setting('nav_group_' . $ngid . '_name', '')) ?>"
+                               placeholder="<?= e($nginfo['name']) ?>" class="field py-1.5 text-sm" maxlength="60">
+                        <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Bawaan: <?= e($nginfo['emoji']) ?> <?= e($nginfo['name']) ?> · kosongkan = bawaan</p>
+                    </div>
+                    <span class="nav-pill" aria-hidden="true"><span><?= e($nginfo['emoji']) ?></span> <?= e($nginfo['name']) ?></span>
+                </div>
+            <?php endforeach; ?>
+            <div>
+                <label for="g-apk-members" class="mb-1 block text-[11px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Anggota grup APK (override, opsional)</label>
+                <input id="g-apk-members" name="nav_apk_members" type="text"
+                       value="<?= e((string) setting('nav_apk_members', '')) ?>"
+                       placeholder="ai,streaming,design,study,utility" class="field py-2 text-sm">
+                <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Daftar id kategori untuk chip “Semua APK”, dipisah koma. Kosongkan = ikut keanggotaan di tab Baris 2.</p>
+            </div>
+            <button type="submit" class="btn-primary mt-1 px-4 py-2 text-xs">
+                <i data-lucide="save" class="h-3.5 w-3.5"></i> Simpan label grup
+            </button>
+        </form>
+    </div>
+<?php endif; ?>
+
 <?php if ($tab === 'kategori'): ?>
     <div class="card p-4 sm:p-5">
-        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Kategori (bar atas toko)</h2>
+        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Baris 2 · Kategori</h2>
         <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">
-            Kategori tampil sebagai tombol di bagian atas toko. Sakelar mengubah situs untuk SEMUA pengunjung.
+            Kategori yang tampil sebagai chip di toko (🌟 Semua APK + 🤖 AI &amp; Bot dst.).
+            Sakelar Buka/Tutup mengubah situs untuk SEMUA pengunjung; chip grup sebelahnya
+            menentukan kategori ini masuk baris grup atas yang mana (tab Baris 1).
+            Subkategorinya diatur di tab <a href="/admin/pengaturan?tab=sub" class="font-bold accent underline">Baris 3 · Subkategori</a>.
         </p>
 
         <ul class="space-y-2">
@@ -283,7 +335,7 @@ if (!function_exists('bby_emoji_picks')) {
 
 <?php if ($tab === 'sub'): ?>
     <div class="card p-4 sm:p-5">
-        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Subkategori (bar bawah toko)</h2>
+        <h2 class="mb-1 text-sm font-black text-[#241520] dark:text-[#f7ecf3]">Baris 3 · Subkategori</h2>
         <p class="mb-3 text-[11px] text-[#6b5563] dark:text-[#c9aec4]">
             Muncul sebagai baris kedua saat pembeli membuka kategori induknya. Produk dihubungkan ke subkategori lewat menu Produk &amp; Stok → Edit.
         </p>

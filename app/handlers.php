@@ -1142,7 +1142,14 @@ function handle_admin_settings(): never
     }
     $fields[] = 'nav_apk_members';
 
+    $saved = [];
     foreach ($fields as $f) {
+        // Tab Toko dan tab Baris 1 memakai endpoint yang sama tapi form
+        // terpisah: hanya field yang benar-benar dikirim yang ditulis,
+        // supaya menyimpan label grup tidak mengosongkan field toko lain.
+        if (!array_key_exists($f, $_POST)) {
+            continue;
+        }
         $v = post_str($f, 400);
         if ($f === 'admin_whatsapp') {
             $n = normalize_phone($v);
@@ -1153,9 +1160,10 @@ function handle_admin_settings(): never
             $v = wa_number($n);
         }
         setting_set($f, $v);
+        $saved[] = $f;
     }
 
-    audit('settings.update', implode(',', $fields), $admin['username']);
+    audit('settings.update', implode(',', $saved), $admin['username']);
     flash('ok', 'Pengaturan disimpan.');
     redirect('/admin/pengaturan');
 }
