@@ -5,7 +5,8 @@
  * Tampilan mengikuti desain owner (pastel, sticker card, tape, tile, ticket).
  * Semua kait JS lama dipertahankan: data-product-card, data-variant-select
  * (kini di dalam sheet pemilih paket), data-buy-form, data-buy-now,
- * [data-nav-cat], [data-nav-sub], [data-sub-bar].
+ * [data-nav-sub], [data-sub-bar]. Baris kategori lama [data-nav-cat]
+ * sudah dihapus (arah gambar owner: dua baris saja).
  *
  * @var array $cats, $products, $subcats, $allSubcats, $openMap, $cart
  * @var string $q, $activeCat, $activeSub, $theme
@@ -135,11 +136,11 @@ foreach ($cats as $c) {
              baris atas = 4 kategori utama sebagai filter grup
              (👑 APK Premium = gabungan kategori APK, 🎮 Top Up Game,
               📝 Joki Tugas, 🎀 Hand Made); baris bawah = chip kategori
-             APK yang muncul saat APK Premium dipilih. Model katalog
-             lama (8 kategori + subkategori) tetap dipertahankan di
-             baliknya — grup hanya menerjemahkan klik ke kategori/sub
-             asli, jadi tidak ada data yang berubah. */ ?>
-        <div class="no-bar relative flex flex-wrap items-center gap-2 pt-1 pb-1" data-nav-groups>
+             APK yang muncul saat APK Premium dipilih. Grup hanya
+             menerjemahkan klik ke kategori/sub asli, jadi tidak ada
+             data yang berubah. Kedua baris memanjang geser satu baris
+             (overflow-x-auto) sejak permintaan owner terakhir. */ ?>
+        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pt-1 pb-1" data-nav-groups>
             <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-group="apk"
                aria-current="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'true' : 'false' ?>"
@@ -195,33 +196,10 @@ foreach ($cats as $c) {
             endforeach; ?>
         </div>
 
-        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pt-1 pb-3">
-            <a href="/<?= $q !== '' ? '?q=' . urlencode($q) : '' ?>"
-               data-nav-cat=""
-               class="nav-pill <?= $activeCat === '' ? 'nav-pill-active' : '' ?>">
-                <span aria-hidden="true">🌟</span> Semua
-            </a>
-            <?php foreach ($cats as $c):
-                $isOpen = (int) $c['is_open'] === 1;
-                $href = '/?kategori=' . urlencode($c['id']) . ($q !== '' ? '&q=' . urlencode($q) : '');
-                ?>
-                <?php if ($isOpen): ?>
-                    <a href="<?= e($href) ?>"
-                       data-nav-cat="<?= e($c['id']) ?>"
-                       class="nav-pill <?= $activeCat === $c['id'] ? 'nav-pill-active' : '' ?>">
-                        <span aria-hidden="true"><?= e($c['emoji']) ?></span>
-                        <?= e($c['name']) ?>
-                    </a>
-                <?php else: ?>
-                    <span class="nav-pill nav-pill-closed" aria-disabled="true" title="Kategori sedang tutup">
-                        <span aria-hidden="true"><?= e($c['emoji']) ?></span>
-                        <?= e($c['name']) ?>
-                        <span class="tag">Tutup</span>
-                    </span>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-
+        <?php /* Baris lama 8-kategori (data-nav-cat) DIHAPUS sesuai arah
+             gambar owner sekarang: cukup baris grup + baris chip APK di
+             atas, baris subkategori di bawah adalah lanjutan filter yang
+             sama (seperti file owner), bukan baris kategori terpisah. */ ?>
         <?php foreach ($allSubcats as $barCat => $barSubs): if (!$barSubs) continue; ?>
             <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= $activeCat === $barCat ? '' : 'hidden' ?>"
                  data-sub-bar="<?= e($barCat) ?>"

@@ -886,9 +886,6 @@
                 document.querySelectorAll('[data-sub-bar]').forEach(function (bar) {
                     bar.classList.toggle('hidden', bar.dataset.subBar !== state.cat);
                 });
-                document.querySelectorAll('a[data-nav-cat]').forEach(function (a) {
-                    a.classList.toggle('nav-pill-active', a.dataset.navCat === state.cat);
-                });
                 document.querySelectorAll('a[data-nav-sub]').forEach(function (a) {
                     a.classList.toggle('nav-pill-active',
                         a.dataset.navParent === state.cat && a.dataset.navSub === state.sub);
@@ -915,15 +912,6 @@
                 // Enter tetap membiarkan form GET lama bekerja (fallback).
             });
 
-            document.querySelectorAll('a[data-nav-cat]').forEach(function (a) {
-                a.addEventListener('click', function (ev) {
-                    ev.preventDefault();
-                    state.cat = a.dataset.navCat;
-                    state.sub = '';
-                    apply(true);
-                    window.history.pushState(null, '', buildUrl());
-                });
-            });
             document.querySelectorAll('a[data-nav-sub]').forEach(function (a) {
                 a.addEventListener('click', function (ev) {
                     ev.preventDefault();

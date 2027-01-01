@@ -88,13 +88,13 @@ with sync_playwright() as p:
 
     print("\n[kategori tanpa reload]")
     nav_count = pg.evaluate("performance.getEntriesByType('navigation').length")
-    pg.click('a[data-nav-cat="design"]')
+    pg.click('a[data-nav-subcat="design"]')
     pg.wait_for_timeout(150)
     check("tanpa muat ulang dokumen", pg.evaluate("performance.getEntriesByType('navigation').length") == nav_count)
     check("URL kategori=design", "kategori=design" in pg.url, pg.url)
     check("bar sub design tampil", not pg.locator('[data-sub-bar="design"]').is_hidden())
     check("bar sub lain tersembunyi", pg.locator('[data-sub-bar="ai"]').is_hidden())
-    check("pill design aktif", pg.locator('a[data-nav-cat="design"].nav-pill-active').count() == 1)
+    check("pill design aktif", pg.locator('a[data-nav-subcat="design"].nav-pill-active').count() == 1)
     srv = sorted(server_card_ids("/?kategori=design"))
     check("hasil = hasil server (design)", visible_ids(pg) == srv, f"{len(visible_ids(pg))} vs {len(srv)}")
 
@@ -119,7 +119,7 @@ with sync_playwright() as p:
 
     print("\n[axe pada keadaan terfilter]")
     pg.goto(BASE + "/", wait_until="load")
-    pg.click('a[data-nav-cat="streaming"]')
+    pg.click('a[data-nav-subcat="streaming"]')
     pg.add_script_tag(path=os.path.expanduser("~/.hermes/plugins/a11y-lens/vendor/axe.min.js"))
     res = pg.evaluate("""async () => {
         const r = await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
@@ -138,7 +138,7 @@ with sync_playwright() as p:
         # 372 px adalah overflow header yang SUDAH ada sebelumnya (UX-07); jangan bertambah.
         limit = 372 if w == 320 else w
         check(f"{w}px tanpa overflow baru", sw <= limit + 1, sw)
-        pg.click('a[data-nav-cat="design"]')
+        pg.click('a[data-nav-subcat="design"]')
         check(f"{w}px bar sub tampil setelah klik", not pg.locator('[data-sub-bar="design"]').is_hidden())
     ctx.close()
 
@@ -146,7 +146,7 @@ with sync_playwright() as p:
     ctx2 = b.new_context(viewport={"width": 1280, "height": 900}, java_script_enabled=False)
     pg2 = ctx2.new_page()
     pg2.goto(BASE + "/", wait_until="load")
-    pg2.click('a[data-nav-cat="design"]')
+    pg2.click('a[data-nav-subcat="design"]')
     pg2.wait_for_load_state("load")
     check("klik kategori tanpa JS → halaman baru", "kategori=design" in pg2.url, pg2.url)
     check("kartu design dirender server", pg2.locator("[data-product-card]:not(.hidden)").count() == len(server_card_ids("/?kategori=design")))
