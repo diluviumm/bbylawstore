@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.6.10';
+const BBY_VERSION = '2.6.11';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -701,7 +701,9 @@ function apk_member_ids(): array
 
 /**
  * Daftar grup navigasi atas (baris 1): id grup => label+emoji, urut tampil.
- * Diatur admin lewat urutan kategori sumber (lihat nav_groups()).
+ * Label & emoji diatur admin lewat setting `nav_group_<id>_name` /
+ * `nav_group_<id>_emoji` (tab Toko); kosong = bawaan owner. Urutan dari
+ * MIN(nav_sort) kategori anggotanya.
  */
 function nav_groups(): array
 {
@@ -715,6 +717,17 @@ function nav_groups(): array
         'joki'     => ['emoji' => '📝', 'name' => 'Joki Tugas', 'sort' => 30],
         'handmade' => ['emoji' => '🎀', 'name' => 'Hand Made', 'sort' => 40],
     ];
+    foreach ($groups as $gid => &$g) {
+        $name = trim((string) setting('nav_group_' . $gid . '_name', ''));
+        if ($name !== '') {
+            $g['name'] = $name;
+        }
+        $emoji = trim((string) setting('nav_group_' . $gid . '_emoji', ''));
+        if ($emoji !== '') {
+            $g['emoji'] = $emoji;
+        }
+    }
+    unset($g);
     try {
         $rows = db()->query(
             "SELECT nav_group, MIN(nav_sort) AS ns FROM categories WHERE nav_group <> '' GROUP BY nav_group"

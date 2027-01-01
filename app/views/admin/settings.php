@@ -21,6 +21,14 @@ $settings = [
     ['key' => 'store_closed_msg', 'label' => 'Pesan saat tutup',     'type' => 'text',   'hint' => 'Ditampilkan saat toko/kategori ditutup.'],
 ];
 
+/* Label & emoji baris grup atas diatur admin (tab Toko).
+   Kosong = bawaan owner. */
+foreach (nav_groups() as $ngid => $nginfo) {
+    $settings[] = ['key' => 'nav_group_' . $ngid . '_name', 'label' => 'Label grup ' . $ngid, 'type' => 'text', 'hint' => 'Bawaan: ' . $nginfo['name'] . '. Kosongkan = bawaan.'];
+    $settings[] = ['key' => 'nav_group_' . $ngid . '_emoji', 'label' => 'Emoji grup ' . $ngid, 'type' => 'text', 'hint' => 'Bawaan: ' . $nginfo['emoji'] . '. Kosongkan = bawaan.'];
+}
+$settings[] = ['key' => 'nav_apk_members', 'label' => 'Anggota grup APK (override)', 'type' => 'text', 'hint' => 'Daftar id kategori dipisah koma, mis. ai,streaming. Kosongkan = ikut tab Kategori.'];
+
 $tab = (string) ($_GET['tab'] ?? 'toko');
 if (!in_array($tab, ['toko', 'kategori', 'sub'], true)) {
     $tab = 'toko';

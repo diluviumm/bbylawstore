@@ -1136,6 +1136,11 @@ function handle_admin_settings(): never
 {
     $admin = require_admin();
     $fields = ['store_name', 'store_tagline', 'admin_whatsapp', 'wa_channel_url', 'testi_url', 'marquee_text', 'store_closed_msg'];
+    foreach (nav_groups() as $gid => $_g) {
+        $fields[] = 'nav_group_' . $gid . '_name';
+        $fields[] = 'nav_group_' . $gid . '_emoji';
+    }
+    $fields[] = 'nav_apk_members';
 
     foreach ($fields as $f) {
         $v = post_str($f, 400);
