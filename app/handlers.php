@@ -620,6 +620,12 @@ function handle_admin_category(): never
         $emoji = trim(post_str('emoji', 8));
         $idInput = strtolower(post_str('id', 40));
         $sortInput = trim((string) ($_POST['sort'] ?? ''));
+        $navGroup = trim((string) ($_POST['nav_group'] ?? ''));
+        $navSortInput = trim((string) ($_POST['nav_sort'] ?? ''));
+        $allowedNav = ['', 'apk', 'game', 'joki', 'handmade'];
+        if (!in_array($navGroup, $allowedNav, true)) {
+            $navGroup = '';
+        }
         if ($name === '') {
             flash('error', 'Nama kategori wajib diisi dulu ya.');
             redirect('/admin/pengaturan?tab=kategori');
@@ -632,11 +638,11 @@ function handle_admin_category(): never
         $st->execute([$idInput]);
         if ($idInput !== '' && (int) $st->fetchColumn() > 0) {
             if ($sortInput !== '') {
-                db()->prepare('UPDATE categories SET name = ?, emoji = ?, sort = ? WHERE id = ?')
-                    ->execute([$name, $emoji, (int) $sortInput, $idInput]);
+                db()->prepare('UPDATE categories SET name = ?, emoji = ?, sort = ?, nav_group = ?, nav_sort = ? WHERE id = ?')
+                    ->execute([$name, $emoji, (int) $sortInput, $navGroup, $navSortInput !== '' ? (int) $navSortInput : 0, $idInput]);
             } else {
-                db()->prepare('UPDATE categories SET name = ?, emoji = ? WHERE id = ?')
-                    ->execute([$name, $emoji, $idInput]);
+                db()->prepare('UPDATE categories SET name = ?, emoji = ?, nav_group = ?, nav_sort = ? WHERE id = ?')
+                    ->execute([$name, $emoji, $navGroup, $navSortInput !== '' ? (int) $navSortInput : 0, $idInput]);
             }
             audit('category.update', $idInput . ' → ' . $name, $admin['username']);
             flash('ok', "Kategori \"{$name}\" disimpan.");
@@ -645,12 +651,43 @@ function handle_admin_category(): never
             $sort = $sortInput !== ''
                 ? (int) $sortInput
                 : ((int) db()->query('SELECT COALESCE(MAX(sort), 0) FROM categories')->fetchColumn() + 10);
-            db()->prepare('INSERT INTO categories (id, name, emoji, sort, is_open) VALUES (?,?,?,?,1)')
-                ->execute([$id, $name, $emoji, $sort]);
+            $navSort = $navSortInput !== ''
+                ? (int) $navSortInput
+                : ((int) db()->query('SELECT COALESCE(MAX(nav_sort), 0) FROM categories')->fetchColumn() + 10);
+            db()->prepare("INSERT INTO categories (id, name, emoji, sort, is_open, nav_group, nav_sort) VALUES (?,?,?,?,1,?,?)")
+                ->execute([$id, $name, $emoji, $sort, $navGroup, $navSort]);
             audit('category.create', $id . ' → ' . $name, $admin['username']);
             flash('ok', "Kategori \"{$name}\" ditambahkan di posisi terakhir.");
         }
         redirect('/admin/pengaturan?tab=kategori');
+    }
+
+    if ($action === 'nav_toggle') {
+        $id = post_str('id', 40);
+        $grp = trim((string) ($_POST['nav_group'] ?? ''));
+        $allowedNav = ['', 'apk', 'game', 'joki', 'handmade'];
+        if (!in_array($grp, $allowedNav, true)) {
+            $grp = '';
+        }
+        if ($id === '' || $grp === '') {
+            json_response(['ok' => false, 'error' => 'Data tidak lengkap.'], 422);
+        }
+        $st = db()->prepare('SELECT name, nav_group FROM categories WHERE id = ?');
+        $st->execute([$id]);
+        $cur = $st->fetch();
+        if ($cur === false) {
+            json_response(['ok' => false, 'error' => 'Kategori tidak ditemukan.'], 404);
+        }
+        $next = ((string) $cur['nav_group'] === $grp) ? '' : $grp;
+        $ns = ((int) db()->query('SELECT COALESCE(MAX(nav_sort), 0) FROM categories')->fetchColumn() + 10);
+        db()->prepare('UPDATE categories SET nav_group = ?, nav_sort = ? WHERE id = ?')
+            ->execute([$next, $ns, $id]);
+        audit('category.nav_toggle', $cur['name'] . ' → ' . ($next === '' ? 'keluar grup' : 'grup ' . $next), $admin['username']);
+        json_response([
+            'ok' => true,
+            'nav_group' => $next,
+            'label' => $next === '' ? 'Tanpa grup' : 'Grup: ' . $next,
+        ]);
     }
 
     if ($action === 'all_open' || $action === 'all_close') {

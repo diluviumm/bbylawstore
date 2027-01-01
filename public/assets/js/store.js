@@ -925,11 +925,15 @@
                 });
             });
 
-            // Baris navigasi owner: grup utama + chip kategori APK.
-            // "Semua APK" (kategori=apk) = gabungan kelima kategori APK
-            // seperti file owner (selectedApkSub 'all_apk'); chip
-            // berikutnya (ai/design/...) tetap satu kategori asli.
-            var APK_CATS = ['ai', 'design', 'streaming', 'study', 'utility'];
+            // "Semua APK" (kategori=apk) = gabungan anggota grup 'apk'
+            // dari data admin (data-apk-members pada [data-nav-groups]);
+            // chip berikutnya (ai/design/...) tetap satu kategori asli.
+            var APK_CATS = (function () {
+                var el = document.querySelector('[data-nav-groups]');
+                var raw = el && el.dataset ? (el.dataset.apkMembers || '') : '';
+                var list = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                return list.length ? list : ['ai', 'design', 'streaming', 'study', 'utility'];
+            })();
             function isApkCat(c) { return APK_CATS.indexOf(c) !== -1 || c === 'apk'; }
             function paintOwnerNav() {
                 document.querySelectorAll('[data-nav-group]').forEach(function (a) {

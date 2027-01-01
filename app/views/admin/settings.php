@@ -139,6 +139,10 @@ if (!function_exists('bby_emoji_picks')) {
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="min-w-0">
                             <p class="truncate text-xs font-bold text-[#241520] dark:text-[#f7ecf3]"><?= e(($c['emoji'] !== '' ? $c['emoji'] . ' ' : '') . $c['name']) ?></p>
+                            <p class="text-[11px]">
+                                <span class="chip bg-pink-100 text-pink-800 dark:bg-pink-500/20 dark:text-pink-200 ring-pink-200 dark:ring-pink-400/30"
+                                      data-nav-group-label="<?= e($c['id']) ?>"><?= e(nav_groups()[(string) ($c['nav_group'] ?? '')]['name'] ?? 'Tanpa grup') ?></span>
+                            </p>
                             <p class="text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">
                                 Alamat halaman: <code><?= e($c['id']) ?></code> (tidak bisa diubah) · <?= $subCount ?> subkategori
                             </p>
@@ -169,6 +173,8 @@ if (!function_exists('bby_emoji_picks')) {
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="save">
                             <input type="hidden" name="id" value="<?= e($c['id']) ?>">
+                            <input type="hidden" name="nav_group" value="<?= e((string) ($c['nav_group'] ?? '')) ?>">
+                            <input type="hidden" name="nav_sort" value="<?= e((string) ($c['nav_sort'] ?? 0)) ?>">
                             <input name="emoji" value="<?= e($c['emoji']) ?>" maxlength="8"
                                    class="field w-12 px-2 py-1.5 text-center text-xs"
                                    aria-label="Ikon emoji untuk <?= e($c['name']) ?>" placeholder="🎨">
@@ -179,6 +185,16 @@ if (!function_exists('bby_emoji_picks')) {
                                 <i data-lucide="save" class="h-3 w-3"></i> Simpan
                             </button>
                         </form>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <?php foreach (nav_groups() as $ngid => $ng):
+                                $inGroup = (string) ($c['nav_group'] ?? '') === $ngid; ?>
+                                <button type="button" data-nav-toggle="<?= e($c['id']) ?>" data-nav-group="<?= e($ngid) ?>"
+                                        aria-pressed="<?= $inGroup ? 'true' : 'false' ?>"
+                                        class="chip <?= $inGroup ? 'bg-pink-700 text-white ring-pink-700' : 'bg-white dark:bg-[#1a1021] text-[#5c4354] dark:text-[#dcc4d6] ring-[#f0d3e0] dark:ring-[#4a2b50] hover:bg-pink-50 dark:hover:bg-pink-500/10' ?>">
+                                    <?= $inGroup ? '✓ ' : '' ?><?= e($ng['name']) ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
                         <form action="/admin/kategori" method="post">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="delete">
@@ -223,7 +239,7 @@ if (!function_exists('bby_emoji_picks')) {
             </p>
             <details class="mt-2">
                 <summary class="cursor-pointer text-[11px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Pengaturan lanjutan (opsional)</summary>
-                <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <div>
                         <label for="new-cat-id" class="mb-1 block text-[10px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Alamat halaman (ID) - kosongkan = otomatis</label>
                         <input id="new-cat-id" name="id" maxlength="40" placeholder="dibuat otomatis"
@@ -234,6 +250,22 @@ if (!function_exists('bby_emoji_picks')) {
                         <input id="new-cat-sort" name="sort" type="number" placeholder="otomatis"
                                class="field py-1.5 text-xs">
                         <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Makin kecil angkanya, makin awal tampil.</p>
+                    </div>
+                    <div>
+                        <label for="new-cat-nav-group" class="mb-1 block text-[10px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Baris grup atas</label>
+                        <select id="new-cat-nav-group" name="nav_group" class="field py-1.5 text-xs">
+                            <option value="">Tanpa grup (tidak tampil di baris atas)</option>
+                            <?php foreach (nav_groups() as $ngid => $ng): ?>
+                                <option value="<?= e($ngid) ?>"><?= e($ng['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Grup APK = ikut chip “Semua APK”.</p>
+                    </div>
+                    <div>
+                        <label for="new-cat-nav-sort" class="mb-1 block text-[10px] font-bold text-[#6b5563] dark:text-[#c9aec4]">Urutan di baris grup / chip</label>
+                        <input id="new-cat-nav-sort" name="nav_sort" type="number" placeholder="otomatis"
+                               class="field py-1.5 text-xs">
+                        <p class="mt-0.5 text-[10px] text-[#6f5568] dark:text-[#c6a9bf]">Makin kecil angkanya, makin awal.</p>
                     </div>
                 </div>
             </details>

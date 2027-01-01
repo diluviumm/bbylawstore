@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.6.9';
+const BBY_VERSION = '2.6.10';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -109,6 +109,33 @@ SQL);
     if ($cols && !in_array('subcategory_id', $cols, true)) {
         $pdo->exec('ALTER TABLE products ADD COLUMN subcategory_id TEXT');
         $applied[] = 'kolom products.subcategory_id';
+    }
+
+    // Navigasi katalog diatur admin (tiga baris):
+    //  - nav_group: 'apk' (gabungan Semua APK), 'game', 'joki',
+    //    'handmade', atau '' (tidak tampil di baris grup atas).
+    //  - nav_sort: urutan tampil di baris grup atas / chip APK.
+    // Kategori lama tanpa nilai: seed dari daftar bawaan owner.
+    $cols = array_column($pdo->query('PRAGMA table_info(categories)')->fetchAll(), 'name');
+    if ($cols && !in_array('nav_group', $cols, true)) {
+        $pdo->exec("ALTER TABLE categories ADD COLUMN nav_group TEXT NOT NULL DEFAULT ''");
+        $applied[] = 'kolom categories.nav_group';
+    }
+    if ($cols && !in_array('nav_sort', $cols, true)) {
+        $pdo->exec('ALTER TABLE categories ADD COLUMN nav_sort INTEGER NOT NULL DEFAULT 0');
+        $applied[] = 'kolom categories.nav_sort';
+    }
+    if ($cols) {
+        $seed = [
+            'ai' => ['apk', 20], 'streaming' => ['apk', 30],
+            'design' => ['apk', 40], 'study' => ['apk', 50],
+            'utility' => ['apk', 60], 'game' => ['game', 70],
+            'joki' => ['joki', 80], 'handmade' => ['handmade', 90],
+        ];
+        $st = $pdo->prepare("UPDATE categories SET nav_group = ?, nav_sort = ? WHERE id = ? AND nav_group = ''");
+        foreach ($seed as $cid => [$grp, $ns]) {
+            $st->execute([$grp, $ns, $cid]);
+        }
     }
 
     return $applied;
@@ -647,6 +674,65 @@ function is_apk_all(string $cat): bool
 }
 
 /**
+ * Daftar id kategori anggota grup nav (mis. 'apk' untuk Semua APK),
+ * diurutkan nav_sort lalu sort. Sumber kebenaran: kolom categories.nav_group
+ * yang diatur admin. Override setting `nav_apk_members` (CSV id) bila diisi;
+ * fallback ke daftar bawaan owner bila kolom belum termigrasi.
+ */
+function apk_member_ids(): array
+{
+    $csv = trim((string) setting('nav_apk_members', ''));
+    if ($csv !== '') {
+        $ids = array_values(array_filter(array_map('trim', explode(',', $csv))));
+        return $ids !== [] ? $ids : APK_ALL_CATS;
+    }
+    try {
+        $rows = db()->query(
+            "SELECT id FROM categories WHERE nav_group = 'apk' ORDER BY nav_sort, sort, id"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        if ($rows) {
+            return $rows;
+        }
+    } catch (Throwable) {
+        // Kolom belum ada (DB belum termigrasi) — pakai bawaan.
+    }
+    return APK_ALL_CATS;
+}
+
+/**
+ * Daftar grup navigasi atas (baris 1): id grup => label+emoji, urut tampil.
+ * Diatur admin lewat urutan kategori sumber (lihat nav_groups()).
+ */
+function nav_groups(): array
+{
+    static $groups = null;
+    if ($groups !== null) {
+        return $groups;
+    }
+    $groups = [
+        'apk'      => ['emoji' => '👑', 'name' => 'APK Premium', 'sort' => 10],
+        'game'     => ['emoji' => '🎮', 'name' => 'Top Up Game', 'sort' => 20],
+        'joki'     => ['emoji' => '📝', 'name' => 'Joki Tugas', 'sort' => 30],
+        'handmade' => ['emoji' => '🎀', 'name' => 'Hand Made', 'sort' => 40],
+    ];
+    try {
+        $rows = db()->query(
+            "SELECT nav_group, MIN(nav_sort) AS ns FROM categories WHERE nav_group <> '' GROUP BY nav_group"
+        )->fetchAll();
+        foreach ($rows as $r) {
+            $g = (string) $r['nav_group'];
+            if (isset($groups[$g])) {
+                $groups[$g]['sort'] = (int) $r['ns'];
+            }
+        }
+    } catch (Throwable) {
+        // Kolom belum ada — urutan bawaan.
+    }
+    uasort($groups, static fn($a, $b) => $a['sort'] <=> $b['sort']);
+    return $groups;
+}
+
+/**
  * Saring katalog untuk halaman toko (fungsi murni agar mudah diuji).
  * $openMap = [category_id => bool]; $cat/$sub/$q = filter aktif.
  * $cat === 'apk' = gabungan semua kategori APK (UI owner "Semua APK").
@@ -662,7 +748,7 @@ function catalog_filter(array $products, array $openMap, string $cat = '', strin
         if ($cat !== '' && $cat !== 'apk' && $p['category_id'] !== $cat) {
             continue;
         }
-        if ($cat === 'apk' && !in_array($p['category_id'], APK_ALL_CATS, true)) {
+        if ($cat === 'apk' && !in_array($p['category_id'], apk_member_ids(), true)) {
             continue;
         }
         if ($sub !== '' && (string) ($p['subcategory_id'] ?? '') !== $sub) {

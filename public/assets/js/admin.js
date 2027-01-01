@@ -114,6 +114,42 @@
             });
         });
 
+        // --------------------------------------- sakelar grup navigasi
+        document.querySelectorAll('[data-nav-toggle]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.dataset.navToggle;
+                var grp = btn.dataset.navGroup;
+                if (!id || !grp) return;
+                btn.disabled = true;
+
+                post('/admin/kategori', { action: 'nav_toggle', id: id, nav_group: grp }).then(function (res) {
+                    btn.disabled = false;
+                    if (!res.ok) { toast(res.error || 'Gagal mengubah grup.', true); return; }
+
+                    var on = res.nav_group !== '';
+                    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    btn.classList.toggle('bg-pink-700', on);
+                    btn.classList.toggle('text-white', on);
+                    btn.classList.toggle('ring-pink-700', on);
+                    // Matikan chip grup lain pada kategori yang sama
+                    document.querySelectorAll('[data-nav-toggle="' + id + '"]').forEach(function (b) {
+                        if (b !== btn) {
+                            b.setAttribute('aria-pressed', 'false');
+                            b.classList.remove('bg-pink-700', 'text-white', 'ring-pink-700');
+                            b.textContent = b.dataset.navGroup;
+                        }
+                    });
+                    btn.textContent = (on ? '✓ ' : '') + btn.dataset.navGroup;
+                    var label = document.querySelector('[data-nav-group-label="' + id + '"]');
+                    if (label) label.textContent = res.label;
+                    toast(on ? 'Masuk grup ' + res.nav_group : 'Keluar dari grup');
+                }).catch(function () {
+                    btn.disabled = false;
+                    toast('Koneksi gagal.', true);
+                });
+            });
+        });
+
         // ------------------------------------------ sakelar subkategori
         document.querySelectorAll('[data-sub-toggle]').forEach(function (btn) {
             btn.addEventListener('click', function () {

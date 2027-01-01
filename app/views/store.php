@@ -132,40 +132,63 @@ foreach ($cats as $c) {
     <?php endif; ?>
 
     <section class="mb-5 space-y-2.5 sm:mb-7 sm:space-y-3 scroll-mt-32" aria-label="Filter kategori">
-        <?php /* Dua baris navigasi seperti file owner (gambar owner):
-             baris atas = 4 kategori utama sebagai filter grup
-             (👑 APK Premium = gabungan kategori APK, 🎮 Top Up Game,
-              📝 Joki Tugas, 🎀 Hand Made); baris bawah = chip kategori
-             APK yang muncul saat APK Premium dipilih. Grup hanya
-             menerjemahkan klik ke kategori/sub asli, jadi tidak ada
-             data yang berubah. Kedua baris memanjang geser satu baris
-             (overflow-x-auto) sejak permintaan owner terakhir. */ ?>
-        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pt-1 pb-1" data-nav-groups>
-            <a href="/?kategori=apk<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
-               data-nav-group="apk"
-               aria-current="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? 'true' : 'false' ?>"
-               class="nav-pill <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? 'nav-pill-active' : '' ?>">
-                <span aria-hidden="true">👑</span> APK Premium
-            </a>
-            <?php foreach ([['game', '🎮', 'Top Up Game'], ['joki', '📝', 'Joki Tugas'], ['handmade', '🎀', 'Hand Made']] as [$gid, $gemoji, $gname]):
-                $gOpen = $openMap[$gid] ?? false;
-                $ghref = '/?kategori=' . $gid . ($q !== '' ? '&q=' . urlencode($q) : '');
+        <?php /* Dua baris navigasi seperti file owner (gambar owner),
+             diatur admin lewat kolom categories.nav_group/nav_sort:
+             baris atas = grup (👑 APK Premium = gabungan anggota grup
+             'apk', 🎮 Top Up Game, 📝 Joki Tugas, 🎀 Hand Made);
+             baris bawah = chip anggota grup 'apk' yang muncul saat
+             grup APK dipilih. Grup hanya menerjemahkan klik ke
+             kategori/sub asli, jadi tidak ada data produk yang berubah.
+             Kedua baris memanjang geser satu baris (overflow-x-auto). */
+        $navGroups = nav_groups();
+        $apkMembers = apk_member_ids();
+        $apkMemberSet = array_fill_keys($apkMembers, true);
+        $catNavGroup = [];
+        foreach ($cats as $cc) {
+            $catNavGroup[$cc['id']] = (string) ($cc['nav_group'] ?? '');
+        }
+        $isApkView = $activeCat === 'apk' || ($activeCat !== '' && isset($apkMemberSet[$activeCat]));
+        $groupOf = static function (string $cat) use ($catNavGroup, $apkMemberSet): string {
+            if ($cat === 'apk') {
+                return 'apk';
+            }
+            if ($catNavGroup[$cat] ?? '') {
+                return $catNavGroup[$cat];
+            }
+            return isset($apkMemberSet[$cat]) ? 'apk' : '';
+        };
+        $activeGroup = $groupOf($activeCat);
+        ?>
+        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pt-1 pb-1" data-nav-groups data-apk-members="<?= e(implode(',', $apkMembers)) ?>">
+            <?php foreach ($navGroups as $gid => $ginfo): ?>
+                <?php
+                $gEmoji = (string) $ginfo['emoji'];
+                $gName = (string) $ginfo['name'];
+                if ($gid === 'apk') {
+                    $gOpen = $apkMembers !== [];
+                    $ghref = '/?kategori=apk' . ($q !== '' ? '&q=' . urlencode($q) : '');
+                    $gActive = $isApkView;
+                } else {
+                    $gOpen = (bool) ($openMap[$gid] ?? false);
+                    $ghref = '/?kategori=' . $gid . ($q !== '' ? '&q=' . urlencode($q) : '');
+                    $gActive = $activeGroup === $gid;
+                }
                 if ($gOpen): ?>
                     <a href="<?= e($ghref) ?>" data-nav-group="<?= e($gid) ?>"
-                       aria-current="<?= $activeCat === $gid ? 'true' : 'false' ?>"
-                       class="nav-pill <?= $activeCat === $gid ? 'nav-pill-active' : '' ?>">
-                        <span aria-hidden="true"><?= $gemoji ?></span> <?= $gname ?>
+                       aria-current="<?= $gActive ? 'true' : 'false' ?>"
+                       class="nav-pill <?= $gActive ? 'nav-pill-active' : '' ?>">
+                        <span aria-hidden="true"><?= $gEmoji ?></span> <?= e($gName) ?>
                     </a>
                 <?php else: ?>
                     <span class="nav-pill nav-pill-closed" aria-disabled="true" title="Kategori sedang tutup">
-                        <span aria-hidden="true"><?= $gemoji ?></span> <?= $gname ?>
+                        <span aria-hidden="true"><?= $gEmoji ?></span> <?= e($gName) ?>
                         <span class="tag">Tutup</span>
                     </span>
-                <?php endif;
-            endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </div>
 
-        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? '' : 'hidden' ?>"
+        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= $isApkView ? '' : 'hidden' ?>"
              data-apk-bar aria-label="Kategori APK">
             <a href="/?kategori=apk<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-subcat="apk"
@@ -173,7 +196,7 @@ foreach ($cats as $c) {
                class="nav-pill nav-pill-sm <?= $activeCat === 'apk' && $activeSub === '' ? 'nav-pill-active' : '' ?>">
                 <span aria-hidden="true">🌟</span> Semua APK
             </a>
-            <?php foreach (['ai', 'streaming', 'design', 'study', 'utility'] as $scid):
+            <?php foreach ($apkMembers as $scid):
                 $sc = $catNames[$scid] ?? null;
                 if ($sc === null) continue;
                 $sOpen = $openMap[$scid] ?? false;
