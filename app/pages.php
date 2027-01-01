@@ -21,7 +21,7 @@ function render_store(): void
         $openMap[$c['id']] = (int) $c['is_open'] === 1;
     }
     $catClosed = false;
-    if ($cat !== '') {
+    if ($cat !== '' && !is_apk_all($cat)) {
         if (!array_key_exists($cat, $openMap)) {
             http_response_code(404);
             echo layout('errors/404', ['title' => 'Kategori tidak tersedia', 'theme' => theme_from_request()]);
@@ -37,7 +37,7 @@ function render_store(): void
     // seperti kategori.
     $subcats = [];
     $subName = '';
-    if ($cat !== '' && !$catClosed) {
+    if ($cat !== '' && !$catClosed && !is_apk_all($cat)) {
         foreach (subcategories_all($cat, true) as $s) {
             $subcats[$s['id']] = $s;
             if ($s['id'] === $sub) {
@@ -61,6 +61,8 @@ function render_store(): void
     $title = 'Katalog';
     if ($subName !== '') {
         $title = $subName;
+    } elseif (is_apk_all($cat)) {
+        $title = 'Semua APK';
     } elseif ($cat !== '') {
         $title = category_map()[$cat]['name'] ?? 'Katalog';
     }
@@ -78,6 +80,8 @@ function render_store(): void
     $desc = 'Katalog Bbylaa Store: APK premium, top up game, joki tugas, streaming, dan handmade.';
     if ($subName !== '') {
         $desc = $subName . ' - ' . $desc;
+    } elseif (is_apk_all($cat)) {
+        $desc = 'Semua APK - ' . $desc;
     } elseif ($cat !== '') {
         $desc = (category_map()[$cat]['name'] ?? 'Katalog') . ' - ' . $desc;
     }

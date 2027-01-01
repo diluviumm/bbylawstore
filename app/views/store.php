@@ -141,10 +141,10 @@ foreach ($cats as $c) {
              data yang berubah. Kedua baris memanjang geser satu baris
              (overflow-x-auto) sejak permintaan owner terakhir. */ ?>
         <div class="no-bar relative flex items-center gap-2 overflow-x-auto pt-1 pb-1" data-nav-groups>
-            <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+            <a href="/?kategori=apk<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-group="apk"
-               aria-current="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'true' : 'false' ?>"
-               class="nav-pill <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? 'nav-pill-active' : '' ?>">
+               aria-current="<?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? 'true' : 'false' ?>"
+               class="nav-pill <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? 'nav-pill-active' : '' ?>">
                 <span aria-hidden="true">👑</span> APK Premium
             </a>
             <?php foreach ([['game', '🎮', 'Top Up Game'], ['joki', '📝', 'Joki Tugas'], ['handmade', '🎀', 'Hand Made']] as [$gid, $gemoji, $gname]):
@@ -165,12 +165,12 @@ foreach ($cats as $c) {
             endforeach; ?>
         </div>
 
-        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? '' : 'hidden' ?>"
+        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility', 'apk'], true) ? '' : 'hidden' ?>"
              data-apk-bar aria-label="Kategori APK">
-            <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
-               data-nav-subcat="ai"
-               aria-current="<?= $activeCat === 'ai' && $activeSub === '' ? 'true' : 'false' ?>"
-               class="nav-pill nav-pill-sm <?= $activeCat === 'ai' && $activeSub === '' ? 'nav-pill-active' : '' ?>">
+            <a href="/?kategori=apk<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
+               data-nav-subcat="apk"
+               aria-current="<?= $activeCat === 'apk' && $activeSub === '' ? 'true' : 'false' ?>"
+               class="nav-pill nav-pill-sm <?= $activeCat === 'apk' && $activeSub === '' ? 'nav-pill-active' : '' ?>">
                 <span aria-hidden="true">🌟</span> Semua APK
             </a>
             <?php foreach (['ai', 'streaming', 'design', 'study', 'utility'] as $scid):

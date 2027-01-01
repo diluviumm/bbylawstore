@@ -876,7 +876,10 @@
                 var q = state.q.toLowerCase();
                 var shown = 0;
                 cards.forEach(function (card) {
-                    var ok = (state.cat === '' || card.dataset.productCategory === state.cat) &&
+                    var catOf = card.dataset.productCategory || '';
+                    var catOk = state.cat === '' || catOf === state.cat ||
+                        (state.cat === 'apk' && isApkCat(catOf));
+                    var ok = catOk &&
                         (state.sub === '' || card.dataset.productSubcategory === state.sub) &&
                         (q === '' || (card.dataset.search || '').indexOf(q) !== -1);
                     card.classList.toggle('hidden', !ok);
@@ -923,10 +926,11 @@
             });
 
             // Baris navigasi owner: grup utama + chip kategori APK.
-            // Grup APK Premium menyasar kategori AI sebagai wakil
-            // "semua APK" (filter tetap satu kategori seperti mesin lama).
+            // "Semua APK" (kategori=apk) = gabungan kelima kategori APK
+            // seperti file owner (selectedApkSub 'all_apk'); chip
+            // berikutnya (ai/design/...) tetap satu kategori asli.
             var APK_CATS = ['ai', 'design', 'streaming', 'study', 'utility'];
-            function isApkCat(c) { return APK_CATS.indexOf(c) !== -1; }
+            function isApkCat(c) { return APK_CATS.indexOf(c) !== -1 || c === 'apk'; }
             function paintOwnerNav() {
                 document.querySelectorAll('[data-nav-group]').forEach(function (a) {
                     var g = a.dataset.navGroup;
@@ -964,7 +968,7 @@
                 a.addEventListener('click', function (ev) {
                     ev.preventDefault();
                     var g = a.dataset.navGroup;
-                    state.cat = g === 'apk' ? 'ai' : g;
+                    state.cat = g === 'apk' ? 'apk' : g;
                     state.sub = '';
                     apply(true);
                     paintOwnerNav();

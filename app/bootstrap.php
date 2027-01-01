@@ -18,7 +18,7 @@ define('BBY_ROOT', dirname(__DIR__));
 define('BBY_APP', __DIR__);
 define('BBY_DATA', BBY_ROOT . '/data');
 
-const BBY_VERSION = '2.6.8';
+const BBY_VERSION = '2.6.9';
 
 // ---------------------------------------------------------------- environment
 // .env.local menang atas .env (dipakai untuk pengembangan lokal).
@@ -635,8 +635,21 @@ function products_all(): array
 }
 
 /**
+ * Kategori "semua APK" gabungan UI owner (file owner: selectedApkSub
+ * 'all_apk' menampilkan ['ai','streaming','design','study','utility']).
+ * Nilainya hanya untuk filter katalog; tidak ada baris kategori DB-nya.
+ */
+const APK_ALL_CATS = ['ai', 'streaming', 'design', 'study', 'utility'];
+
+function is_apk_all(string $cat): bool
+{
+    return $cat === 'apk';
+}
+
+/**
  * Saring katalog untuk halaman toko (fungsi murni agar mudah diuji).
  * $openMap = [category_id => bool]; $cat/$sub/$q = filter aktif.
+ * $cat === 'apk' = gabungan semua kategori APK (UI owner "Semua APK").
  */
 function catalog_filter(array $products, array $openMap, string $cat = '', string $sub = '', string $q = ''): array
 {
@@ -646,7 +659,10 @@ function catalog_filter(array $products, array $openMap, string $cat = '', strin
         if (!($openMap[$p['category_id']] ?? false)) {
             continue;
         }
-        if ($cat !== '' && $p['category_id'] !== $cat) {
+        if ($cat !== '' && $cat !== 'apk' && $p['category_id'] !== $cat) {
+            continue;
+        }
+        if ($cat === 'apk' && !in_array($p['category_id'], APK_ALL_CATS, true)) {
             continue;
         }
         if ($sub !== '' && (string) ($p['subcategory_id'] ?? '') !== $sub) {

@@ -118,13 +118,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(120)
     # Alur baru: langkah sebelumnya adalah klik grup APK (?kategori=ai),
     # bukan beranda — back kedua mendarat di sana.
-    check("back → kategori ai (klik grup APK)", "kategori=ai" in pg.url, pg.url)
+    check("back → kategori ai (klik grup APK)", "kategori=apk" in pg.url, pg.url)
     pg.go_back()
     pg.wait_for_timeout(120)
     check("back kembali ke beranda", "kategori=" not in pg.url, pg.url)
     pg.go_forward()
     pg.wait_for_timeout(120)
-    check("forward → ai", "kategori=ai" in pg.url, pg.url)
+    check("forward → ai", "kategori=apk" in pg.url, pg.url)
     pg.go_forward()
     pg.wait_for_timeout(120)
     check("forward → design", "kategori=design" in pg.url, pg.url)
