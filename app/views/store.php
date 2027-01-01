@@ -164,7 +164,7 @@ foreach ($cats as $c) {
             endforeach; ?>
         </div>
 
-        <div class="no-bar relative flex flex-wrap items-center gap-2 pb-2 <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? '' : 'hidden' ?>"
+        <div class="no-bar relative flex items-center gap-2 overflow-x-auto pb-2 <?= in_array($activeCat, ['ai', 'design', 'streaming', 'study', 'utility'], true) ? '' : 'hidden' ?>"
              data-apk-bar aria-label="Kategori APK">
             <a href="/?kategori=ai<?= $q !== '' ? '&q=' . urlencode($q) : '' ?>"
                data-nav-subcat="ai"

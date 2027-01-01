@@ -392,12 +392,15 @@
             font-size: .75rem;
             border-width: 1.5px;
             box-shadow: 0 2px 0 var(--line);
+            /* Baris geser satu baris: pill jangan menyusut/terpotong teksnya */
+            flex-shrink: 0;
         }
         .nav-pill-sm {
             min-height: 30px;
             padding: .3rem .65rem;
             font-size: .7rem;
             box-shadow: none;
+            flex-shrink: 0;
         }
         .nav-pill-sm.nav-pill-active { box-shadow: 0 2px 0 var(--line); }
     }
